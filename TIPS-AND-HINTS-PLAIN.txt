@@ -1,4 +1,4 @@
-WORD CLOUD BY TCVIZ -- TIPS & HINTS (V1.0.0.0)
+WORD CLOUD BY TCVIZ -- TIPS & HINTS (V1.1.0.0)
 ==============================================
 
 A word cloud answers one question: what are people talking about? This page is the short

@@ -11,6 +11,12 @@ import { CloudLayout, LayoutWord, PlacedWord, ShapeMask, ShapeSpec } from "./lay
 import { tokenize, detectLanguages } from "./text";
 import { ICONS } from "./icons";
 import { PALETTES, paletteById, ramp, hashIndex } from "./palettes";
+import { STRINGS } from "./strings";
+import { LANDING_ICON } from "./landingIcon";
+
+const URL_GUIDE = "https://tinocallarisa-web.github.io/word-cloud/support.html";
+const URL_PRODUCT = "https://tcviz.com/product/word-cloud/?ref=visual-wordcloud";
+const URL_VIDEO = "https://www.youtube.com/watch?v=CiEDU32DSj4";
 
 import VisualConstructorOptions = powerbi.extensibility.visual.VisualConstructorOptions;
 import VisualUpdateOptions = powerbi.extensibility.visual.VisualUpdateOptions;
@@ -25,7 +31,7 @@ const SVG = "http://www.w3.org/2000/svg";
 // ─── Ajustes ──────────────────────────────────────────────────────────────────
 
 interface Settings {
-    template: string;
+    template: string; guide: boolean;
     maxWords: number; minFont: number; maxFont: number; scale: string;
     fontFamily: string; bold: boolean; italic: boolean; underline: boolean; padding: number; lowerCase: boolean; fit: boolean;
     autoLang: boolean; langEn: boolean; langEs: boolean; langPt: boolean; langFr: boolean; langDe: boolean; langIt: boolean;
@@ -40,7 +46,7 @@ interface Settings {
 }
 
 const DEFAULTS: Settings = {
-    template: "clean",
+    template: "clean", guide: true,
     maxWords: 150, minFont: 10, maxFont: 64, scale: "sqrt",
     fontFamily: "'Segoe UI', wf_segoe-ui_normal, helvetica, arial, sans-serif", bold: false, italic: false, underline: false, padding: 2, lowerCase: false, fit: true,
     autoLang: true, langEn: true, langEs: false, langPt: false, langFr: false, langDe: false, langIt: false,
@@ -82,6 +88,7 @@ function readSettings(objects: Objects): Settings {
     };
     return {
         template: tplName,
+        guide: objects?.["style"]?.["guide"] !== false,
         maxWords: pick("words", "maxWords", "maxWords"), minFont: pick("words", "minFont", "minFont"),
         maxFont: pick("words", "maxFont", "maxFont"), scale: pick("words", "scale", "scale"),
         fontFamily: pick("words", "fontFamily", "fontFamily"), bold: pick("words", "bold", "bold"),
@@ -115,6 +122,7 @@ interface WordDatum {
     weight: number;
     colorValue: number | null;
     rows: number[];                    // filas de la categoría (1 en modo palabras; n en texto libre)
+    fmt?: string;                      // formato dinámico del peso (general.formatString de la fila)
     ids: ISelectionId[];
     highlighted: boolean;              // false = otro visual lo ha dejado fuera del resaltado
     ruleColor: string | null;          // color de la regla fx, si la hay
@@ -152,6 +160,9 @@ export class Visual implements IVisual {
     private readonly MAX_FETCH_ROUNDS = 60;
     private hasHighlights = false;
     private lastOptions: VisualUpdateOptions | null = null;
+    private editing = false;
+    /** Pozos con campo, para los consejos de configuración. */
+    private fields = { words: false, text: false, size: false, color: false, tips: false };
 
     constructor(options: VisualConstructorOptions) {
         this.host = options.host;
@@ -199,10 +210,15 @@ export class Visual implements IVisual {
     }
 
     private get canInteract(): boolean {
-        return (this.host as any).allowInteractions !== false;
+        const h = this.host as any;
+        return (h?.hostCapabilities?.allowInteractions ?? h?.allowInteractions) !== false;
     }
 
+    /** Texto por clave: primero la tabla del bundle (Desktop solo traduce con getDisplayName las claves de capabilities). */
     private t(key: string, fallback: string): string {
+        const loc = String(this.host?.locale || "");
+        const tabla = STRINGS[loc] || STRINGS[Object.keys(STRINGS).find(l => l.slice(0, 2) === loc.slice(0, 2)) || ""];
+        if (tabla && tabla[key]) return tabla[key];
         try { const v = this.loc.getDisplayName(key); return v && v !== key ? v : fallback; } catch { return fallback; }
     }
 
@@ -216,10 +232,46 @@ export class Visual implements IVisual {
             ".tcwc text[data-word]:focus-visible{paint-order:stroke;stroke:#1F4E80;stroke-width:3px;stroke-linejoin:round}",
             ".tcwc .tcwc-in{transition:opacity .45s ease, transform .45s cubic-bezier(.2,.8,.2,1)}",
             "@media (prefers-reduced-motion: reduce){.tcwc .tcwc-in{transition:none!important}}",
-            ".tcwc-landing{font-family:'Segoe UI',sans-serif;color:#3D3929;padding:16px;box-sizing:border-box;height:100%;display:flex;flex-direction:column;justify-content:center;gap:8px}",
-            ".tcwc-landing h2{font-size:16px;margin:0 0 4px;color:#1F4E80}",
-            ".tcwc-landing ol{margin:0;padding-left:20px;font-size:12px;line-height:1.6}",
-            ".tcwc-landing p{margin:0;font-size:11px;color:#83827D}",
+            // Pantalla de inicio de la serie (1.1)
+            ".tcwc-landing{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:22px 28px;box-sizing:border-box;overflow:hidden;color:#605E5C;font-family:'Segoe UI',wf_segoe-ui_normal,helvetica,arial,sans-serif}",
+            ".tcwc-landing .cl-head{display:flex;gap:12px;align-items:center}",
+            ".tcwc-landing .cl-icon{width:44px;height:44px;border-radius:9px;flex-shrink:0}",
+            ".tcwc-landing .cl-title{font-size:20px;font-weight:600;color:#252423}",
+            ".tcwc-landing .cl-tag{font-size:14px;margin-top:2px}",
+            ".tcwc-landing .cl-cols{display:grid;grid-template-columns:1.2fr 1fr;gap:26px}",
+            ".tcwc-landing .cl-lbl{font-size:10.5px;font-weight:600;letter-spacing:1.3px;text-transform:uppercase;color:#8A8886;margin-bottom:7px}",
+            ".tcwc-landing .cl-steps{list-style:none;margin:0;padding:0;display:grid;gap:7px;font-size:13.5px}",
+            ".tcwc-landing .cl-steps li{display:grid;grid-template-columns:22px 1fr;gap:8px;align-items:start}",
+            ".tcwc-landing .cl-n{display:flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:#2B6CB0;color:#FFFFFF;font-size:10.5px}",
+            ".tcwc-landing .cl-well{color:#252423}",
+            ".tcwc-landing .cl-pro{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:12.5px}",
+            ".tcwc-landing .cl-chip{font-size:10px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:#E3F2E8;color:#2F7A47;flex-shrink:0}",
+            ".tcwc-landing .cl-links{display:grid;gap:7px}",
+            ".tcwc-landing .cl-card{display:flex;align-items:center;gap:9px;padding:7px 10px;border:1px solid #E1DFDD;border-radius:6px;background:#F7F6F3;color:#252423;text-decoration:none;font-size:13.5px;cursor:pointer}",
+            ".tcwc-landing .cl-card:hover{border-color:#2B6CB0}",
+            ".tcwc-landing .cl-card:focus-visible{border-color:#2B6CB0;outline:2px solid #005A9E;outline-offset:1px}",
+            ".tcwc-landing .cl-sub{margin-left:auto;color:#8A8886;font-size:11px}",
+            ".tcwc-landing .cl-a{color:#2B6CB0;font-weight:600;text-decoration:none;cursor:pointer;font-size:12px}",
+            ".tcwc-landing .cl-a:hover,.tcwc-landing .cl-a:focus-visible{text-decoration:underline}",
+            ".tcwc-landing .cl-do{margin:0;font-size:12px;line-height:1.45}",
+            ".tcwc-landing-m{gap:11px;padding:14px 18px}",
+            ".tcwc-landing-m .cl-icon{width:34px;height:34px}",
+            ".tcwc-landing-m .cl-title{font-size:16px}",
+            ".tcwc-landing-m .cl-tag,.tcwc-landing-m .cl-steps,.tcwc-landing-m .cl-card{font-size:12.5px}",
+            ".tcwc-landing-m .cl-cols{grid-template-columns:1fr;gap:10px}",
+            ".tcwc-landing-m .cl-links{grid-template-columns:1fr 1fr}",
+            ".tcwc-landing-s{gap:8px;padding:10px 12px}",
+            ".tcwc-landing-s .cl-icon{width:26px;height:26px;border-radius:6px}",
+            ".tcwc-landing-s .cl-title{font-size:14px}",
+            // Consejos de configuración (solo editando)
+            ".tcwc-guide{position:absolute;left:8px;right:8px;bottom:8px;z-index:40;display:flex;flex-direction:column;gap:4px;padding:6px 30px 6px 8px;border:1px solid #2B6CB0;border-radius:8px;background:#FFFFFF;color:#252423;box-shadow:0 4px 14px rgba(0,0,0,.16);font:11.5px 'Segoe UI',sans-serif;cursor:default}",
+            ".tcwc-guide .tcwc-g-row{display:flex;flex-wrap:wrap;align-items:center;gap:5px}",
+            ".tcwc-guide .tcwc-g-lbl{font-weight:600;margin-right:2px}",
+            ".tcwc-guide .tcwc-g-field{color:#605E5C;margin-right:6px}",
+            ".tcwc-guide .tcwc-g-field.ok{color:#107C10}",
+            ".tcwc-guide .tcwc-g-btn{border:1px solid;border-radius:999px;background:transparent;padding:2px 9px;font:inherit;cursor:pointer}",
+            ".tcwc-guide .tcwc-g-close{position:absolute;top:4px;right:6px;border:none;background:transparent;cursor:pointer;color:#605E5C;font-size:12px}",
+            ".tcwc-guide button:focus-visible{outline:2px solid #005A9E;outline-offset:1px}",
             ".tcwc-link{border:1px solid #2B6CB0;background:transparent;color:#2B6CB0;border-radius:4px;padding:2px 8px;font:11px 'Segoe UI',sans-serif;cursor:pointer;margin-left:4px}",
             ".tcwc-link:focus-visible{outline:2px solid #1F4E80;outline-offset:2px}",
         ].join("\n");
@@ -236,6 +288,8 @@ export class Visual implements IVisual {
             const dv = options.dataViews?.[0];
             this.settings = readSettings(dv?.metadata?.objects);
             this.formatMode = !!(options as any).formatMode;
+            const vm = (options as any).viewMode;
+            this.editing = typeof vm === "number" && vm !== 0;
             this.subSelectionHelper.setFormatMode(this.formatMode);
             if (dv && this.streamSegments(options, dv)) {
                 // Se ha pedido el siguiente bloque: Power BI volverá a llamar a update() con
@@ -255,13 +309,14 @@ export class Visual implements IVisual {
                 let p = this.images.get(src);
                 if (!p) { p = CloudLayout.loadImage(document, src); this.images.set(src, p); }
                 p.then(img => {
-                    if (token === this.updateToken) { this.render(options, img); this.warnings(dv); this.updateOutlines(options); }
+                    if (token === this.updateToken) { this.render(options, img); this.warnings(dv); this.renderGuide(); this.updateOutlines(options); }
                     this.events.renderingFinished(options);
                 }).catch(err => this.events.renderingFailed(options, String(err)));
                 return;
             }
             this.render(options, null);
             this.warnings(dv);
+            this.renderGuide();
             this.updateOutlines(options);
             this.events.renderingFinished(options);
         } catch (e) {
@@ -414,6 +469,12 @@ export class Visual implements IVisual {
         const isText = !!cat.source.roles?.["text"];
         const s = this.settings;
         const fmtSize = this.formatter(sizeCol?.source?.format, sizeCol);
+        this.fields = { words: !isText, text: isText, size: !!sizeCol, color: !!colorCol, tips: tipCols.length > 0 };
+        // Cadena de formato dinámica de la fila (general.formatString), cuando el DAX la decide por fila.
+        const dyn = (col: powerbi.DataViewValueColumn | undefined, i: number): string | undefined => {
+            const f = (col as any)?.objects?.[i]?.general?.formatString;
+            return typeof f === "string" && f ? f : undefined;
+        };
         const idOf = (i: number) => this.host.createSelectionIdBuilder().withCategory(cat, i).createSelectionId();
         const ruleColorOf = (i: number): string | null => {
             const o = cat.objects?.[i]?.["colors"]?.["wordColor"] as any;
@@ -439,7 +500,8 @@ export class Visual implements IVisual {
                 d.rows.push(i); d.ids.push(idOf(i));
                 if (colorCol) d.colorValue = (d.colorValue ?? 0) + (num(colorCol.values[i]) ?? 0);
                 if (this.hasHighlights && num(sizeCol.highlights[i])) d.highlighted = true;
-                d.tooltipExtras = tipCols.map(c => ({ name: c.source.displayName, value: this.formatter(c.source.format, c)(c.values[i]) }));
+                d.tooltipExtras = tipCols.map(c => ({ name: c.source.displayName, value: this.formatter(dyn(c, i) || c.source.format, c)(c.values[i]) }));
+                if (sizeCol && !d.fmt) d.fmt = dyn(sizeCol, i);
             });
             this.words = Array.from(seen.values());
         } else {
@@ -482,6 +544,7 @@ export class Visual implements IVisual {
         this.words.sort((a, b) => b.weight - a.weight || a.text.localeCompare(b.text));
         this.words = this.words.slice(0, clamp(s.maxWords, 1, 1000));
         (this as any).fmtSize = fmtSize;
+        (this as any).sizeCol = sizeCol;
         // Valor de color en el tooltip: con el nombre de la medida y su formato (en texto libre es la media).
         (this as any).colorName = colorCol?.source?.displayName ?? null;
         (this as any).colorQuery = colorCol?.source?.queryName ?? "";
@@ -684,7 +747,7 @@ export class Visual implements IVisual {
             } else {
                 el.setAttribute("role", "option");
                 el.setAttribute("tabindex", rank === this.focusIndex ? "0" : "-1");
-                el.setAttribute("aria-label", w.text + ", " + (this as any).fmtSize(w.weight));
+                el.setAttribute("aria-label", w.text + ", " + this.fmtWord(w));
             }
             if (animate) {
                 el.setAttribute("class", "tcwc-in");
@@ -782,10 +845,18 @@ export class Visual implements IVisual {
         (same ? this.selectionManager.clear() : this.selectionManager.select(w.ids, multi)).then(() => this.paintSelection());
     }
 
+    /** Peso de la palabra con el formato dinámico de su fila, si lo hay; si no, el de la columna. */
+    private fmtWord(w: WordDatum): string {
+        if (!w.fmt) return (this as any).fmtSize(w.weight);
+        // Sin unidades automáticas: una cadena dinámica ya decide su propia escala (K, M, %…).
+        try { return valueFormatter.create({ format: w.fmt, cultureSelector: this.host.locale } as any).format(w.weight); }
+        catch { return (this as any).fmtSize(w.weight); }
+    }
+
     private showTooltip(w: WordDatum, x: number, y: number): void {
         const items: powerbi.extensibility.VisualTooltipDataItem[] = [
             { displayName: this.t("UI_TipWord", "Word"), value: w.text },
-            { displayName: this.t("UI_TipSize", "Size"), value: (this as any).fmtSize(w.weight) },
+            { displayName: this.t("UI_TipSize", "Size"), value: this.fmtWord(w) },
         ];
         const cName = (this as any).colorName, fmtColor = (this as any).fmtColor;
         if (cName && fmtColor && w.colorValue !== null) items.push({ displayName: cName, value: fmtColor(w.colorValue) });
@@ -814,33 +885,169 @@ export class Visual implements IVisual {
 
     // ── Página de inicio (asistente de configuración) ─────────────────────────
 
+    /** Pantalla de inicio de la serie TCViz, en tres tamaños. Los enlaces solo se abren con un clic (host.launchUrl). */
     private landing(): void {
         while (this.svg.firstChild) this.svg.removeChild(this.svg.firstChild);
         this.svg.style.display = "none";
-        this.root.querySelector(".tcwc-landing")?.remove();
-        const box = document.createElement("div");
-        box.className = "tcwc-landing";
-        const h = document.createElement("h2");
-        h.textContent = this.t("UI_LandingTitle", "Word Cloud by TCViz");
-        const ol = document.createElement("ol");
-        for (const [k, fb] of [
-            ["UI_Step1", "Drag a column of words to Words — or comments and answers to Text (free text)."],
-            ["UI_Step2", "Optional: a measure to Size. Without it, each word counts how often it appears."],
-            ["UI_Step3", "Pick a look in Format > Style template, then a Shape and an Orientation."],
-        ]) {
-            const li = document.createElement("li"); li.textContent = this.t(k, fb); ol.appendChild(li);
+        this.root.querySelectorAll(".tcwc-landing, .tcwc-guide").forEach(n => n.remove());
+        const w = this.lastOptions?.viewport?.width || this.root.clientWidth || 0, h = this.lastOptions?.viewport?.height || this.root.clientHeight || 0;
+        const size = (w >= 560 && h >= 300) ? "l" : (w >= 320 && h >= 200) ? "m" : "s";
+        const pal: any = this.host.colorPalette;
+        const hc = !!pal?.isHighContrast;
+        const fg = hc ? (pal.foreground?.value || "#FFFFFF") : "";
+        const el = document.createElement("div");
+        el.className = "tcwc-landing tcwc-landing-" + size;
+        el.setAttribute("role", "status");
+        if (hc) el.style.background = pal.background?.value || "#000000";
+        const mk = (tag: string, cls?: string, text?: string): HTMLElement => {
+            const n = document.createElement(tag);
+            if (cls) n.className = cls;
+            if (text !== undefined) n.textContent = text;
+            if (fg) n.style.color = fg;
+            return n;
+        };
+        const head = mk("div", "cl-head");
+        const img = document.createElement("img");
+        img.src = LANDING_ICON; img.alt = ""; img.className = "cl-icon";
+        head.appendChild(img);
+        const titles = mk("div");
+        titles.appendChild(mk("div", "cl-title", this.t("UI_LandingTitle", "Word Cloud by TCViz")));
+        if (size !== "s") titles.appendChild(mk("div", "cl-tag", this.t("UI_LandingTagline", "The words that matter, sized by how often they appear or by your measure.")));
+        head.appendChild(titles);
+        el.appendChild(head);
+        const link = (txt: string, url: string, cls: string, sub?: string): HTMLElement => {
+            // Sin href: ni el clic central ni "abrir en pestaña" se saltan host.launchUrl.
+            const a = mk("a", cls) as HTMLAnchorElement;
+            a.setAttribute("role", "link"); a.tabIndex = 0;
+            a.appendChild(document.createTextNode(txt));
+            if (sub) a.appendChild(mk("span", "cl-sub", sub));
+            if (hc) { a.style.background = "transparent"; a.style.borderColor = fg; }
+            const open = (e: Event): void => { e.preventDefault(); e.stopPropagation(); if (this.canInteract) this.host.launchUrl(url); };
+            a.addEventListener("click", open);
+            a.addEventListener("keydown", (e: KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") open(e); });
+            return a;
+        };
+        if (size === "s") {
+            el.appendChild(mk("p", "cl-do", this.t("UI_Step1", "Drag a column of words to Words — or comments and answers to Text (free text).")));
+            el.appendChild(link(this.t("UI_LandingGuide", "Guide"), URL_GUIDE, "cl-a"));
+            this.root.appendChild(el);
+            return;
         }
-        const p = document.createElement("p");
-        p.textContent = this.t("UI_LandingHelp", "Guide, examples and FAQ: tinocallarisa-web.github.io/word-cloud");
-        const link = document.createElement("button");
-        link.className = "tcwc-link";
-        link.textContent = this.t("UI_LandingOpen", "Open the guide");
-        // launchUrl: Power BI abre el enlace y avisa al usuario; el visual no navega por su cuenta.
-        link.addEventListener("click", () => this.host.launchUrl("https://tinocallarisa-web.github.io/word-cloud/support.html"));
-        p.appendChild(document.createTextNode(" "));
-        p.appendChild(link);
-        box.append(h, ol, p);
-        this.root.appendChild(box);
+        const cols = mk("div", "cl-cols");
+        const pasos = mk("div");
+        pasos.appendChild(mk("div", "cl-lbl", this.t("UI_LandingSteps", "Get started")));
+        const ol = mk("ol", "cl-steps");
+        const paso = (n: string, bold: string, txt: string) => {
+            const li = mk("li");
+            const num = mk("span", "cl-n", n);
+            if (hc) Object.assign(num.style, { background: "transparent", border: "1px solid " + fg });
+            li.appendChild(num);
+            const sp = mk("span");
+            sp.appendChild(mk("b", "cl-well", bold));
+            sp.appendChild(document.createTextNode(" \u2014 " + txt));
+            li.appendChild(sp);
+            ol.appendChild(li);
+        };
+        paso("1", this.t("Role_words", "Words") + " \u00B7 " + this.t("Role_text", "Text"), this.t("UI_LandingStep1", "a column of words, or comments and answers as free text"));
+        paso("2", this.t("Role_size", "Size"), this.t("UI_LandingStep2", "optional: without it, each word counts how often it appears"));
+        paso("3", this.t("Obj_style", "Style template"), this.t("UI_LandingStep3", "then a shape, an orientation and a palette"));
+        pasos.appendChild(ol);
+        if (size === "l") {
+            const free = mk("div", "cl-pro");
+            const chip = mk("span", "cl-chip", this.t("UI_LandingFreeChip", "Free"));
+            if (hc) { chip.style.background = "transparent"; chip.style.border = "1px solid " + fg; }
+            free.appendChild(chip);
+            free.appendChild(mk("span", "", this.t("UI_LandingFree", "Every feature, no licence: shapes, icons, free text in six languages and sentiment colours.")));
+            pasos.appendChild(free);
+        }
+        cols.appendChild(pasos);
+        const links = mk("div");
+        links.appendChild(mk("div", "cl-lbl", this.t("UI_LandingHelpTitle", "Help")));
+        const ll = mk("div", "cl-links");
+        ll.appendChild(link(this.t("UI_LandingGuide", "Guide"), URL_GUIDE, "cl-card", this.t("UI_LandingGuideSub", "support page")));
+        ll.appendChild(link(this.t("UI_LandingProduct", "Product page"), URL_PRODUCT, "cl-card", "tcviz.com"));
+        if (size === "l") ll.appendChild(link(this.t("UI_LandingVideo", "Video"), URL_VIDEO, "cl-card", "YouTube"));
+        links.appendChild(ll);
+        cols.appendChild(links);
+        el.appendChild(cols);
+        this.root.appendChild(el);
+    }
+
+    /**
+     * Consejos de configuración (S18): abajo, solo editando, con datos y si cabe. Qué pozos faltan, estilos y formas
+     * en un clic. persistProperties solo desde un clic. ✕ los cierra (style.guide = false; se reabren en el panel).
+     */
+    private renderGuide(): void {
+        this.root.querySelectorAll(".tcwc-guide").forEach(n => n.remove());
+        const vp = this.lastOptions?.viewport;
+        if (!this.editing || this.formatMode || !this.settings.guide || !this.canInteract || !vp || vp.width < 360 || vp.height < 220) return;
+        const pal: any = this.host.colorPalette;
+        const hc = !!pal?.isHighContrast;
+        const azul = hc ? (pal.foregroundSelected?.value || "#FFFF00") : "#2B6CB0";
+        const fg = hc ? (pal.foreground?.value || "#FFF") : "";
+        const g = document.createElement("div");
+        g.className = "tcwc-guide";
+        g.setAttribute("role", "region");
+        g.setAttribute("aria-label", this.t("UI_GuideTitle", "Setup tips"));
+        if (hc) Object.assign(g.style, { background: pal.background?.value || "#000", color: fg, borderColor: azul });
+        g.addEventListener("click", e => e.stopPropagation());
+        g.addEventListener("keydown", e => e.stopPropagation());
+        const fila = (titulo: string) => {
+            const f = document.createElement("div");
+            f.className = "tcwc-g-row";
+            const l = document.createElement("span");
+            l.className = "tcwc-g-lbl";
+            l.textContent = titulo;
+            f.appendChild(l);
+            g.appendChild(f);
+            return f;
+        };
+        const guardar = (obj: string, props: any) =>
+            this.host.persistProperties({ merge: [{ objectName: obj, selector: null as any, properties: props }] });
+        const boton = (f: HTMLElement, texto: string, on: boolean, accion: () => void) => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "tcwc-g-btn";
+            b.textContent = texto;
+            b.setAttribute("aria-pressed", String(on));
+            b.style.borderColor = azul;
+            if (on) { b.style.background = azul; b.style.color = hc ? (pal.background?.value || "#000") : "#FFFFFF"; } else b.style.color = azul;
+            b.addEventListener("click", accion);
+            f.appendChild(b);
+        };
+        // Qué pozos hay y cuáles faltan: lo que cambia la nube, no un tutorial.
+        const p = this.fields;
+        const f0 = fila(this.t("UI_GuideFields", "Fields:"));
+        const marca = (ok: boolean, texto: string) => {
+            const s = document.createElement("span");
+            s.className = "tcwc-g-field" + (ok ? " ok" : "");
+            s.textContent = (ok ? "\u2713 " : "\u25CB ") + texto;
+            f0.appendChild(s);
+        };
+        marca(p.words || p.text, p.text ? this.t("Role_text", "Text") : this.t("Role_words", "Words"));
+        marca(p.size, this.t("Role_size", "Size"));
+        marca(p.color, this.t("Role_colorBy", "Color value"));
+        marca(p.tips, this.t("Role_tooltips", "Tooltips"));
+        const f1 = fila(this.t("UI_GuideStyle", "Try a style:"));
+        ([["clean", "Enum_tpl_clean", "Clean"], ["bold", "Enum_tpl_bold", "Bold"], ["editorial", "Enum_tpl_editorial", "Editorial"],
+          ["mono", "Enum_tpl_mono", "Monochrome"], ["poster", "Enum_tpl_poster", "Poster"]] as [string, string, string][])
+            .forEach(([v, k, d]) => boton(f1, this.t(k, d), this.settings.template === v, () => guardar("style", { template: v })));
+        const f2 = fila(this.t("UI_GuideShape", "Shape:"));
+        ([["rectangle", "Enum_sh_rectangle", "Rectangle"], ["ellipse", "Enum_sh_ellipse", "Ellipse"], ["circle", "Enum_sh_circle", "Circle"],
+          ["diamond", "Enum_sh_diamond", "Diamond"]] as [string, string, string][])
+            .forEach(([v, k, d]) => boton(f2, this.t(k, d), this.settings.shape === v, () => guardar("layout", { shape: v })));
+        const icono = this.settings.shape === "icon";
+        boton(f2, this.t("UI_GuideIcon", "Icon"), icono, () => guardar("layout", { shape: icono ? "rectangle" : "icon" }));
+        const x = document.createElement("button");
+        x.type = "button";
+        x.className = "tcwc-g-close";
+        x.textContent = "\u2715";
+        x.title = this.t("UI_GuideClose", "Hide tips (Format \u2192 Style template)");
+        x.setAttribute("aria-label", x.title);
+        if (hc) x.style.color = fg;
+        x.addEventListener("click", () => guardar("style", { guide: false }));
+        g.appendChild(x);
+        this.root.appendChild(g);
     }
 
     // ── Panel de formato ──────────────────────────────────────────────────────
@@ -875,6 +1082,7 @@ export class Visual implements IVisual {
         return {
             cards: [
                 card("style", "Style template", [
+                    tog("style", "guide", "Show setup tips", s.guide),
                     dd("style", "template", "Template", s.template, [
                         ["none", "Enum_tpl_none", "None"], ["clean", "Enum_tpl_clean", "Clean"], ["bold", "Enum_tpl_bold", "Bold"],
                         ["editorial", "Enum_tpl_editorial", "Editorial"], ["mono", "Enum_tpl_mono", "Monochrome"], ["poster", "Enum_tpl_poster", "Poster"]]),

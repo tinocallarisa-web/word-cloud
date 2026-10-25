@@ -5,3 +5,4 @@ webpack.statistics.*.html
 *.pbiviz
 SPEC.md
 _releases/
+__pycache__/

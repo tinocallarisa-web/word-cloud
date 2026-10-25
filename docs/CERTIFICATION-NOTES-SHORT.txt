@@ -1,4 +1,4 @@
-Word Cloud by TCViz 1.0.0.0 - GUID wordCloudTCVizB25C9426AD9548F19EB64B83E0BD386E
+Word Cloud by TCViz 1.1.0.0 - GUID wordCloudTCVizB25C9426AD9548F19EB64B83E0BD386E
 
 SOURCE CODE
 github.com/tinocallarisa-web/word-cloud, branch "certification".
@@ -11,14 +11,18 @@ unlock. Every feature works in the submitted package.
 PACKAGE WARNING - FetchMoreData
 pbiviz only detects fetchMoreData in table mappings. This visual uses a categorical
 mapping (window 30000) and calls host.fetchMoreData(true) in src/visual.ts
-(streamSegments), with operationKind Append handling and a 60-round cap. In Desktop the
-warning icon explains that only the first segment arrives.
+(streamSegments), handling operationKind Append, capped at 60 rounds. In Desktop a
+warning icon says only the first segment arrives.
 
 RENDERING EVENTS: one started/finished-or-failed pair per update(). The Shape image is
 decoded asynchronously; renderingFinished fires after it is drawn. Click repaints do
 not call update().
 PRIVACY: privileges []. No network calls, no telemetry. Shape images are Base64 only;
-the landing page link uses host.launchUrl.
+start-screen links open only on a click through host.launchUrl.
+
+1.1.0.0: start screen of the series; setup tips in EDIT mode only (fields, templates,
+shapes). persistProperties only on a click in the tips (style.template, layout.shape,
+style.guide). Dynamic format strings (general.formatString) on Size and tooltips.
 
 FEATURES
 Words or free text (tokenizer, stopwords en/es/pt/fr/de/it, language detection,
@@ -36,5 +40,7 @@ WHAT TO CHECK
 4. Hierarchy in Words, drill mode on, click a word: it drills.
 5. Format > Layout > Shape: Icon, heart. Words fill the heart.
 6. Format mode: click a word, then the background: on-object panes open.
+7. Edit mode: tips at the bottom; click Ellipse: the shape changes. ✕ hides them.
+8. No fields: start screen with steps and links.
 
 Support: tinocallarisa-web.github.io/word-cloud/support.html

@@ -1,4 +1,7 @@
-# AppSource Listing — Word Cloud by TCViz v1.0.0.0
+# AppSource Listing — Word Cloud by TCViz v1.1.0.0
+
+**1.1.0.0 (25-10-2026): la descripción no cambia** salvo, si se quiere, una línea en lo que hace el visual: "setup tips
+while you edit" y "dynamic format strings". Pegar siempre las notas de certificación (el campo se vacía en cada envío).
 
 Texto listo para pegar en Partner Center. **Editar este fichero no cambia la oferta**: cada campo
 hay que pegarlo a mano en la consola.

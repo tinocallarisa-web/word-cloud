@@ -170,6 +170,13 @@
               }
             ]
           }
+        },
+        "guide": {
+          "displayName": "Show setup tips",
+          "displayNameKey": "Prop_style_guide",
+          "type": {
+            "bool": true
+          }
         }
       }
     },
@@ -1065,6 +1072,17 @@
               "solid": {
                 "color": true
               }
+            }
+          }
+        }
+      }
+    },
+    "general": {
+      "properties": {
+        "formatString": {
+          "type": {
+            "formatting": {
+              "formatString": true
             }
           }
         }
