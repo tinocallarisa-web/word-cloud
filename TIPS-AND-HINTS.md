@@ -68,13 +68,15 @@ green ones with praise. If the score is being summed, the warning icon says so.
 
 ## Format pane
 
-- **Style template** — Clean, Bold, Editorial, Monochrome, Poster. Your own settings win.
-- **Words** — maximum words (150, up to 1,000), font sizes, scale (linear, square root,
+- **Style template** — Report theme (default), Classic, Boardroom, Ledger, Editorial, Signal, Aurora,
+  Terrace, Bold, Monochrome, Poster. Your own settings win. **Copy or paste format** carries the look
+  to another Word Cloud, without the data.
+- **Words** — maximum words (150, up to 1,000), font sizes in points, scale (linear, square root,
   logarithmic), font, bold/italic/underline, padding, lower case, shrink to fit.
 - **Orientation** — horizontal, vertical, mixed with a share of vertical words, or custom angles.
 - **Layout** — shape and its options, jitter %, **seed** (the same seed always draws the same
   cloud), animation.
-- **Colors** — palette (32, 17 colour-blind safe), theme colours, single colour with **fx**,
+- **Colors** — palette (38, 17 colour-blind safe), theme colours, single colour with **fx**,
   gradient by size or by Color value, sentiment, neutral value, background.
 
 ---

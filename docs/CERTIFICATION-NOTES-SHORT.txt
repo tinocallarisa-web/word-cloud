@@ -1,46 +1,45 @@
-Word Cloud by TCViz 1.1.0.0 - GUID wordCloudTCVizB25C9426AD9548F19EB64B83E0BD386E
+Word Cloud by TCViz 1.2.0.0 - GUID wordCloudTCVizB25C9426AD9548F19EB64B83E0BD386E
 
 SOURCE CODE
-github.com/tinocallarisa-web/word-cloud, branch "certification".
-PUBLIC: no credentials needed, none included here.
+github.com/tinocallarisa-web/word-cloud, branch "certification". Public.
 
 NO KEY NEEDED
-The visual is free: no licence, no IVisualLicenseManager, no paid features, nothing to
-unlock. Every feature works in the submitted package.
+Free visual: no licence, no IVisualLicenseManager, nothing to unlock.
 
 PACKAGE WARNING - FetchMoreData
 pbiviz only detects fetchMoreData in table mappings. This visual uses a categorical
 mapping (window 30000) and calls host.fetchMoreData(true) in src/visual.ts
-(streamSegments), handling operationKind Append, capped at 60 rounds. In Desktop a
-warning icon says only the first segment arrives.
+(streamSegments), operationKind Append, capped at 60 rounds.
 
-RENDERING EVENTS: one started/finished-or-failed pair per update(). The Shape image is
-decoded asynchronously; renderingFinished fires after it is drawn. Click repaints do
+RENDERING EVENTS: one started/finished-or-failed pair per update(). Click repaints do
 not call update().
 PRIVACY: privileges []. No network calls, no telemetry. Shape images are Base64 only;
 start-screen links open only on a click through host.launchUrl.
 
-1.1.0.0: start screen of the series; setup tips in EDIT mode only (fields, templates,
-shapes). persistProperties only on a click in the tips (style.template, layout.shape,
-style.guide). Dynamic format strings (general.formatString) on Size and tooltips.
+1.2.0.0
+- Text mode: a click applies a BasicFilter (general.filter) on the text column via
+  host.applyJsonFilter, so every comment with the word is filtered (1.1 sent only 200
+  identities). Over 2,000 values nothing is applied and a notice explains it. Restored
+  from options.jsonFilters (bookmarks). Words mode keeps selectionManager.select.
+- Style templates of the collection, Report theme default; Copy or paste format
+  (style.copyFormat, persistProperties only on its click); sizes in pt; Accessibility
+  card (high contrast On, focus colour/width, minimum text size); nl/pl stopwords.
 
 FEATURES
-Words or free text (tokenizer, stopwords en/es/pt/fr/de/it, language detection,
-bigrams). Shapes, 42 icons (Tabler, MIT), text, Base64 image. 32 palettes, fx on word
-colour (ConstantOrRule, wildcard selector), sentiment. Selection, Ctrl+click,
-highlight, bookmarks (registerOnSelectCallback), drilldown on Words, tooltips and
-report page tooltips, context menu, keyboard focus and ARIA, high contrast,
-on-object formatting, landing page, warning icon, 12 locales.
+Words or free text (tokenizer, stopwords in 8 languages, language detection, bigrams).
+Shapes, 42 icons (Tabler, MIT), text, Base64 image. 38 palettes, fx, sentiment.
+Selection, highlight, bookmarks, drilldown on Words, tooltips and report page tooltips,
+context menu, keyboard and ARIA, high contrast, on-object formatting, landing page,
+warning icon, 12 locales.
 
 WHAT TO CHECK
-1. Category field in Words, a measure in Size: the cloud draws, sized by the measure.
-2. A text column in Text instead: words are counted, stopwords removed.
-3. Click a word: the page filters. Ctrl+click a second. Save a bookmark, clear, apply
-   it: same words selected.
+1. Words + a measure in Size: the cloud draws, sized by the measure.
+2. A text column in Text: words counted, stopwords removed. Click a word: a card with
+   the row count shows every comment containing it. Ctrl+click adds a second word.
+3. Save a bookmark, clear, apply it: same words selected.
 4. Hierarchy in Words, drill mode on, click a word: it drills.
-5. Format > Layout > Shape: Icon, heart. Words fill the heart.
+5. Format > Style template > Aurora: gradient background. Layout > Shape > Icon.
 6. Format mode: click a word, then the background: on-object panes open.
-7. Edit mode: tips at the bottom; click Ellipse: the shape changes. ✕ hides them.
-8. No fields: start screen with steps and links.
+7. No fields: start screen with steps and links.
 
 Support: tinocallarisa-web.github.io/word-cloud/support.html

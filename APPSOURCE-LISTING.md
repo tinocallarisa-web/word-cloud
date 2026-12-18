@@ -1,7 +1,8 @@
-# AppSource Listing — Word Cloud by TCViz v1.1.0.0
+# AppSource Listing — Word Cloud by TCViz v1.2.0.0
 
-**1.1.0.0 (25-10-2026): la descripción no cambia** salvo, si se quiere, una línea en lo que hace el visual: "setup tips
-while you edit" y "dynamic format strings". Pegar siempre las notas de certificación (el campo se vacía en cada envío).
+**1.2.0.0 (12-2026): cambia la descripción** — pegarla entera con el HTML de `utillaje/ficha_html.py`: 38 paletas, estilos de
+la colección, copiar formato, holandés y polaco, Accessibility, filtro por comentario. Pegar siempre las notas de certificación
+(el campo se vacía en cada envío).
 
 Texto listo para pegar en Partner Center. **Editar este fichero no cambia la oferta**: cada campo
 hay que pegarlo a mano en la consola.
@@ -51,12 +52,12 @@ https://www.youtube.com/watch?v=CiEDU32DSj4
 ```
 Most word clouds show you which words are big. They don't show you what people actually said, in which language, or whether they said it happily.
 
-Word Cloud by TCViz is free — every feature, no licence, no watermark. Drop in a column of words, or raw survey comments: it detects the language, removes filler words and counts the rest. Shape the cloud as a circle, an icon, your own text or your logo; colour it by value, by sentiment or with 32 palettes, 17 of them colour-blind safe.
+Word Cloud by TCViz is free — every feature, no licence, no watermark. Drop in a column of words, or raw survey comments: it detects the language, removes filler words and counts the rest. Shape the cloud as a circle, an icon, your own text or your logo; colour it by value, by sentiment or with 38 palettes, 17 of them colour-blind safe.
 
 WORDS OR FREE TEXT
 
 • Words: one word or phrase per row — keywords, products, tags — sized by a measure or by how often they appear.
-• Text: comments, tickets, reviews. The visual splits them into words (accents, Cyrillic and CJK included), removes stopwords in English, Spanish, Portuguese, French, German and Italian, and detects which of those languages your text uses.
+• Text: comments, tickets, reviews. The visual splits them into words (accents, Cyrillic and CJK included), removes stopwords in English, Spanish, Portuguese, French, German, Italian, Dutch and Polish, and detects which of those languages your text uses.
 • Two-word phrases ("late delivery", "customer service"), minimum word length and an exclusion list.
 
 SENTIMENT WITHOUT DAX
@@ -72,18 +73,19 @@ SHAPES
 
 LOOK
 
-• Style templates: Clean, Bold, Editorial, Monochrome, Poster
-• 32 palettes, 17 colour-blind safe; theme colours; single colour with conditional formatting (fx); gradients by size or by a measure
+• Style templates: Report theme, Classic, the six TCViz collection styles (Boardroom, Ledger, Editorial, Signal, Aurora, Terrace), Bold, Monochrome, Poster
+• Copy or paste format from one Word Cloud to another
+• 38 palettes, 17 colour-blind safe; theme colours; single colour with conditional formatting (fx); gradients by size or by a measure
 • Horizontal, vertical, mixed or custom angles
 • A fixed seed: the same report always draws the same cloud
 
 WORKS LIKE A NATIVE VISUAL
 
-• Click a word to filter the page; Ctrl+click for several. In Text mode a word filters the comments that contain it.
+• Click a word to filter the page; Ctrl+click for several. In Text mode a word filters every comment that contains it.
 • Highlighting from other visuals, bookmarks, drilldown on a hierarchy, context menu
 • Tooltips and report page tooltips
 • Format on the canvas: click the words, the shape or the background to format them
-• Keyboard navigation with screen reader labels, high contrast
+• Keyboard navigation with screen reader labels, high contrast, focus colour and width, and a minimum text size
 • Format pane in 12 languages
 • More than 30,000 rows in the Power BI service: the visual asks for the rest
 

@@ -1,5 +1,5 @@
 =========================================================
-WORD CLOUD BY TCVIZ — YouTube Tags (v1.0.0.0)
+WORD CLOUD BY TCVIZ — YouTube Tags (v1.2.0.0; video recorded with 1.0)
 Video: https://www.youtube.com/watch?v=CiEDU32DSj4
 =========================================================
 

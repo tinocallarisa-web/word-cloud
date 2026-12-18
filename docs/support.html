@@ -183,9 +183,9 @@
   cross-filtering, <strong>Ctrl+click multi-select</strong> and <strong>highlighting</strong> · <strong>bookmarks</strong> ·
   drilldown on a hierarchy in Words · standard and <strong>report page tooltips</strong> · context menu · keyboard navigation
   with ARIA labels · high contrast · <strong>number formats from the model</strong> · <strong>12 panel languages</strong> ·
-  data streaming past 30,000 rows in the Power BI service. Text analysis: free-text tokenizing, stopwords in 6 languages
+  data streaming past 30,000 rows in the Power BI service. Text analysis: free-text tokenizing, stopwords in 8 languages
   with <strong>automatic language detection</strong>, two-word phrases, exclusion list. Look: <strong>shapes, 42 icons,
-  your own text or image</strong> as the outline of the cloud, 6 style templates, <strong>32 palettes (17 colour-blind
+  your own text or image</strong> as the outline of the cloud, 11 style templates, <strong>38 palettes (17 colour-blind
   safe)</strong>, sentiment colouring.</p>
 
   <!-- Video -->
@@ -227,14 +227,15 @@
   <h2 id="format">Format Pane</h2>
   <div class="card">
     <h3>Style template</h3>
-    <p><strong>None</strong>, <strong>Clean</strong> (default), <strong>Bold</strong>, <strong>Editorial</strong> (serif, ink tones), <strong>Monochrome</strong>, <strong>Poster</strong> (a heart icon with an outline). A template only fills in what you have not changed yourself.</p>
+    <p><strong>Report theme</strong> (default: the colours of your report theme), <strong>Classic</strong>, the six styles of the TCViz collection — <strong>Boardroom</strong>, <strong>Ledger</strong>, <strong>Editorial</strong>, <strong>Signal</strong>, <strong>Aurora</strong>, <strong>Terrace</strong> — and <strong>Bold</strong>, <strong>Monochrome</strong>, <strong>Poster</strong> (a heart icon with an outline) and <strong>None</strong>. A template only fills in what you have not changed yourself.</p>
+    <p><strong>Copy or paste format</strong>, in the same card, copies this cloud's format to another Word Cloud: the style, colours, fonts and layout, never the data or the field wells.</p>
   </div>
   <div class="card">
     <h3>Words</h3>
     <table>
       <tr><th>Setting</th><th>Default</th><th>Notes</th></tr>
       <tr><td>Maximum words</td><td>150</td><td>1 to 1,000, the heaviest first.</td></tr>
-      <tr><td>Minimum / Maximum font size</td><td>10 / 64</td><td>The maximum is also capped by the visual size so a single word never fills the canvas.</td></tr>
+      <tr><td>Smallest / Largest font size</td><td>8 / 48 pt</td><td>In points, like the rest of Power BI. The largest is also capped by the visual size so a single word never fills the canvas.</td></tr>
       <tr><td>Size scale</td><td>Square root</td><td>Linear, Square root or Logarithmic. Square root keeps small words readable when one word dominates.</td></tr>
       <tr><td>Font, Bold, Italic, Underline</td><td>Segoe UI</td><td>Any font from the Power BI font list.</td></tr>
       <tr><td>Padding</td><td>2</td><td>Space between words, in pixels.</td></tr>
@@ -246,8 +247,8 @@
     <h3>Free text</h3>
     <table>
       <tr><th>Setting</th><th>Default</th><th>Notes</th></tr>
-      <tr><td>Detect languages automatically</td><td>On</td><td>Finds which of English, Spanish, Portuguese, French, German and Italian your text uses and removes the stopwords of those languages. A language is detected when at least 5 of its own stopwords appear and they make up at least 1% of the words.</td></tr>
-      <tr><td>English / Spanish / Portuguese / French / German / Italian stopwords</td><td>English</td><td>Ticked languages are always used; automatic detection adds the others it finds.</td></tr>
+      <tr><td>Detect languages automatically</td><td>On</td><td>Finds which of English, Spanish, Portuguese, French, German, Italian, Dutch and Polish your text uses and removes the stopwords of those languages. A language is detected when at least 5 of its own stopwords appear and they make up at least 1% of the words.</td></tr>
+      <tr><td>English / Spanish / Portuguese / French / German / Italian / Dutch / Polish stopwords</td><td>English</td><td>Ticked languages are always used; automatic detection adds the others it finds.</td></tr>
       <tr><td>Minimum word length</td><td>3</td><td>Shorter words are ignored.</td></tr>
       <tr><td>Exclude words</td><td>—</td><td>Comma-separated, e.g. <code>product, company name</code>.</td></tr>
       <tr><td>Include two-word phrases</td><td>Off</td><td>Adds pairs such as “customer service” or “late delivery”.</td></tr>
@@ -275,7 +276,7 @@
     <h3>Colors</h3>
     <table>
       <tr><th>Color by</th><th>What you get</th></tr>
-      <tr><td>Palette</td><td>One of 32 palettes. Each word keeps its colour when filters change. 17 are colour-blind safe (Okabe-Ito, Paul Tol, Viridis, Cividis and others), marked “(cb)”.</td></tr>
+      <tr><td>Palette</td><td>One of 38 palettes. Each word keeps its colour when filters change. 17 are colour-blind safe (Okabe-Ito, Paul Tol, Viridis, Cividis and others), marked “(cb)”.</td></tr>
       <tr><td>Theme colours</td><td>The colours of your report theme.</td></tr>
       <tr><td>Single colour</td><td>One colour for every word.</td></tr>
       <tr><td>Gradient by size</td><td>From Low colour to High colour by the Size value, or along a sequential palette.</td></tr>
@@ -296,11 +297,11 @@
   <div class="card">
     <ul>
       <li><strong>Click</strong> a word to filter the rest of the page; <strong>Ctrl+click</strong> to add words; click the background to clear.</li>
-      <li>In <strong>Text</strong> mode a word stands for the rows that contain it, so clicking it filters to those rows (up to 200 rows per word).</li>
+      <li>In <strong>Text</strong> mode a word stands for the rows that contain it, so clicking it filters the page to every comment that contains it. <strong>Ctrl+click</strong> adds words, and clicking the same word again clears it. Power BI can cross-filter up to 2,000 different comments at once: past that, nothing is filtered and the visual tells you to narrow the comments with a slicer first.</li>
       <li>Selections from other visuals <strong>highlight</strong> the words they touch and dim the rest.</li>
       <li><strong>Bookmarks</strong> restore the selected words.</li>
       <li><strong>Drilldown</strong> works with a hierarchy in <strong>Words</strong> (for example Category → Product). Free text has no hierarchy, so there is nothing to drill into: filter it instead.</li>
-      <li>Right-click a word for the Power BI context menu (Drill through, Include, Exclude…).</li>
+      <li>Right-click a word for the Power BI context menu (Drill through, Include, Exclude…). In Text mode, a word found in several comments opens the menu without Drill through, because it stands for more than one row.</li>
     </ul>
   </div>
 
@@ -310,7 +311,9 @@
     <ul>
       <li><strong>Keyboard:</strong> Tab into the visual, then <code>←</code> <code>→</code> <code>↑</code> <code>↓</code> move from word to word in order of weight, <code>Home</code>/<code>End</code> jump to the first and last, <code>Enter</code> or <code>Space</code> selects (<code>Ctrl</code> to add), <code>Esc</code> clears, <code>Shift+F10</code> opens the context menu.</li>
       <li><strong>Screen readers:</strong> each word is announced with its value.</li>
-      <li><strong>High contrast:</strong> with a Windows high-contrast theme the words, shape and selection use the system colours.</li>
+      <li><strong>High contrast:</strong> with a Windows high-contrast theme the words, shape and selection use the system colours. Format → <strong>Accessibility</strong> → High contrast <em>On</em> applies the same contrast without the Windows theme.</li>
+      <li><strong>Focus color</strong> and <strong>Focus width</strong> set the keyboard focus ring.</li>
+      <li><strong>Minimum text size</strong> (pt) raises the smallest words, including the fill words, to a readable size.</li>
       <li><strong>Show as a table</strong> lists the words and values.</li>
       <li>17 colour-blind safe palettes.</li>
     </ul>
@@ -346,7 +349,7 @@
   <details><summary>Is it really free?</summary><div class="faq-body"><p>Yes. Every feature on this page is included, with no licence, no trial period and no watermark.</p></div></details>
   <details><summary>Words or Text — which one do I use?</summary><div class="faq-body"><p><strong>Words</strong> when each row already holds one word or phrase (a keyword, a product, a tag). <strong>Text</strong> when each row holds sentences people wrote (comments, answers, reviews) and you want the visual to find the words for you.</p></div></details>
   <details><summary>Why can I not drill down with free text?</summary><div class="faq-body"><p>Drilldown moves through the levels of a hierarchy. A column of comments has no levels: its words are worked out by the visual, not stored in the model. Use drilldown with a hierarchy in Words, and with free text click a word to filter the rows that contain it.</p></div></details>
-  <details><summary>Which languages does free text understand?</summary><div class="faq-body"><p>Tokenizing works for any language that separates words with spaces or punctuation. Stopword lists are built in for English, Spanish, Portuguese, French, German and Italian, and the visual detects which of them your text uses. For other languages, add the filler words to Exclude words.</p></div></details>
+  <details><summary>Which languages does free text understand?</summary><div class="faq-body"><p>Tokenizing works for any language that separates words with spaces or punctuation. Stopword lists are built in for English, Spanish, Portuguese, French, German, Italian, Dutch and Polish, and the visual detects which of them your text uses. For other languages, add the filler words to Exclude words.</p></div></details>
   <details><summary>Identical answers count once — how do I count every response?</summary><div class="faq-body"><p>Power BI groups identical texts before they reach any visual, so with Size empty the answer “Good” counts once even if 200 people wrote it. Put your response ID column (or the comment column itself) in <strong>Size</strong> as <strong>Count</strong>: every response then counts, and Color value is averaged with the same weights. No DAX needed.</p></div></details>
   <details><summary>How do I colour words by sentiment?</summary><div class="faq-body"><p>Put a sentiment score (a measure where negative means negative) in <strong>Color value</strong> and set Colors → Color by to <strong>Sentiment</strong>. Words lean red below zero and green above. With free text, each word takes the average score of the comments that mention it — so you see which words come with complaints and which with praise. A 1–10 score works too, without DAX: drag the Score column to Color value, choose <strong>Average</strong> in its field menu (Power BI starts with Sum, and the warning icon reminds you) and set Colors → <strong>Neutral value</strong> to 5.5.</p></div></details>
   <details><summary>Can I use my logo as the shape?</summary><div class="faq-body"><p>Yes. Store the image in the model as Base64 text (<code>data:image/png;base64,…</code>), put it in <strong>Shape image</strong> and set Layout → Shape to <strong>Image</strong>. Words fill the dark part of the image. A PNG with a transparent background works best.</p></div></details>
