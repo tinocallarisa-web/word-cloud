@@ -13,6 +13,8 @@ import { ICONS } from "./icons";
 import { PALETTES, paletteById, ramp, hashIndex } from "./palettes";
 import { STRINGS } from "./strings";
 import { LANDING_ICON } from "./landingIcon";
+import { FONT_STACK, fontStack, ptToPx, TEXT_DEFAULTS } from "./comun/tipografia";
+import { EspecificacionFormato, PanelFormato, PropiedadFormato, cambiosFormato, crearPanelFormato } from "./comun/plantilla";
 
 const URL_GUIDE = "https://tinocallarisa-web.github.io/word-cloud/support.html";
 const URL_PRODUCT = "https://tcviz.com/product/word-cloud/?ref=visual-wordcloud";
@@ -43,6 +45,7 @@ interface Settings {
     maxWords: number; minFont: number; maxFont: number; scale: string;
     fontFamily: string; bold: boolean; italic: boolean; underline: boolean; padding: number; lowerCase: boolean; fit: boolean;
     autoLang: boolean; langEn: boolean; langEs: boolean; langPt: boolean; langFr: boolean; langDe: boolean; langIt: boolean;
+    langNl: boolean; langPl: boolean;
     minLength: number; exclude: string; bigrams: boolean;
     orientation: string; verticalShare: number; fromAngle: number; toAngle: number; steps: number;
     shape: string; icon: string; shapeText: string;
@@ -51,21 +54,29 @@ interface Settings {
     fillShape: boolean; fillMinFont: number; stretch: boolean;
     jitter: number; seed: number; animate: boolean;
     colorMode: string; palette: string; wordColor: string; lowColor: string; highColor: string; background: string; neutral: number;
+    /** 1.2: fondo degradado del estilo Aurora (solo si el usuario no ha puesto fondo). */
+    bgGrad: [string, string, string] | null;
+    /** 1.2: tarjeta Accesibilidad. minTextSize en pt. */
+    hcMode: string; focusColor: string; focusWidth: number; minTextSize: number;
 }
 
 const DEFAULTS: Settings = {
-    template: "clean", guide: true,
-    maxWords: 150, minFont: 10, maxFont: 64, scale: "sqrt",
-    fontFamily: "'Segoe UI', wf_segoe-ui_normal, helvetica, arial, sans-serif", bold: false, italic: false, underline: false, padding: 2, lowerCase: false, fit: true,
-    autoLang: true, langEn: true, langEs: false, langPt: false, langFr: false, langDe: false, langIt: false,
+    // 1.2: Report theme por defecto (norma de la cartera, 04-11-2026). Tamaños en pt, como los nativos: 8 pt y 48 pt
+    // son los 10 px y 64 px de la 1.1 (48 pt = 64 px exactos; 8 pt ≈ 10,7 px).
+    template: "report", guide: true,
+    maxWords: 150, minFont: 8, maxFont: 48, scale: "sqrt",
+    fontFamily: FONT_STACK, bold: false, italic: false, underline: false, padding: 2, lowerCase: false, fit: true,
+    autoLang: true, langEn: true, langEs: false, langPt: false, langFr: false, langDe: false, langIt: false, langNl: false, langPl: false,
     minLength: 3, exclude: "", bigrams: false,
     orientation: "horizontal", verticalShare: 30, fromAngle: -45, toAngle: 45, steps: 3,
     shape: "rectangle", icon: "heart", shapeText: "TCViz",
     silhouette: true, silhouetteColor: "", silhouetteOpacity: 12,
     outline: false, outlineColor: "", outlineWidth: 2,
-    fillShape: true, fillMinFont: 6, stretch: false,
+    fillShape: true, fillMinFont: 5, stretch: false,
     jitter: 15, seed: 7, animate: true,
     colorMode: "palette", palette: "tcviz", wordColor: "#2B6CB0", lowColor: "#9DB8D9", highColor: "#1F4E80", background: "", neutral: 0,
+    bgGrad: null,
+    hcMode: "auto", focusColor: "#1A73E8", focusWidth: 2, minTextSize: TEXT_DEFAULTS.minText,
 };
 
 /**
@@ -74,11 +85,21 @@ const DEFAULTS: Settings = {
  */
 const TEMPLATES: Record<string, Partial<Settings>> = {
     none: {},
+    // 1.2: los estilos de la colección. Report theme toma los colores del tema del informe; Classic es el aspecto de
+    // siempre de Word Cloud (antes "Clean"); los seis estilos, los mismos que en el resto de visuales TCViz, gratis.
+    report: { colorMode: "theme" },
     clean: {},
-    bold: { bold: true, orientation: "mixed", verticalShare: 25, padding: 1, maxFont: 80, scale: "linear", jitter: 25, palette: "vivid" },
-    editorial: { fontFamily: "Georgia, 'Times New Roman', serif", colorMode: "size", palette: "ink", padding: 3, scale: "sqrt" },
+    boardroom: { colorMode: "palette", palette: "boardroom", background: "#16263D" },
+    ledger: { colorMode: "palette", palette: "ledger", background: "#FBF8EF", fontFamily: "Georgia, serif" },
+    // Editorial pasa al de la colección (antes: Georgia con degradado de grises por tamaño).
+    editorial: { colorMode: "palette", palette: "editorial", background: "#FFFFFF", fontFamily: "Georgia, serif" },
+    signal: { colorMode: "palette", palette: "signal", background: "#FFFFFF" },
+    aurora: { colorMode: "palette", palette: "aurora", background: "#10395E", bgGrad: ["#1B1147", "#10395E", "#0B5A5E"] },
+    terrace: { colorMode: "palette", palette: "terrace", background: "#FBF5EC" },
+    // Propias de Word Cloud.
+    bold: { bold: true, orientation: "mixed", verticalShare: 25, padding: 1, maxFont: 60, scale: "linear", jitter: 25, palette: "vivid" },
     mono: { colorMode: "single", wordColor: "#3D3929", bold: true, padding: 2 },
-    poster: { bold: true, shape: "icon", icon: "heart", outline: true, outlineWidth: 3, orientation: "mixed", verticalShare: 25, padding: 1, maxFont: 96, scale: "linear", palette: "sunset", fontFamily: "'Segoe UI Black', 'Segoe UI', sans-serif" },
+    poster: { bold: true, shape: "icon", icon: "heart", outline: true, outlineWidth: 3, orientation: "mixed", verticalShare: 25, padding: 1, maxFont: 72, scale: "linear", palette: "sunset", fontFamily: "'Segoe UI Black', wf_segoe-ui_bold, helvetica, arial, sans-serif" },
 };
 
 type Objects = powerbi.DataViewObjects | undefined;
@@ -115,6 +136,12 @@ function readSettings(objects: Objects): Settings {
         fillShape: pick("layout", "fillShape", "fillShape"), fillMinFont: pick("layout", "fillMinFont", "fillMinFont"),
         stretch: pick("layout", "stretch", "stretch"),
         jitter: pick("layout", "jitter", "jitter"), seed: pick("layout", "seed", "seed"), animate: pick("layout", "animate", "animate"),
+        langNl: pick("freeText", "langNl", "langNl"), langPl: pick("freeText", "langPl", "langPl"),
+        bgGrad: (objects?.["colors"]?.["background"] ? null : (tpl.bgGrad ?? null)) as Settings["bgGrad"],
+        hcMode: pick("accessibility", "highContrast", "hcMode") === "on" ? "on" : "auto",
+        focusColor: pick("accessibility", "focusColor", "focusColor"),
+        focusWidth: clamp(Number(pick("accessibility", "focusWidth", "focusWidth")), 1, 6),
+        minTextSize: clamp(Number(pick("accessibility", "minTextSize", "minTextSize")), 5, 24),
         colorMode: pick("colors", "mode", "colorMode"), palette: pick("colors", "palette", "palette"), wordColor: pick("colors", "wordColor", "wordColor"),
         lowColor: pick("colors", "lowColor", "lowColor"), highColor: pick("colors", "highColor", "highColor"), background: pick("colors", "background", "background"), neutral: pick("colors", "neutral", "neutral"),
     };
@@ -225,6 +252,16 @@ export class Visual implements IVisual {
         this.selectionManager.registerOnSelectCallback(() => this.paintSelection());
     }
 
+    /** Paleta del host; con Accesibilidad → Alto contraste "On", una de alto contraste aunque Windows no la tenga. */
+    private pal(): any {
+        const p: any = this.host.colorPalette;
+        if (p?.isHighContrast || this.settings.hcMode !== "on") return p;
+        return Object.assign(Object.create(p), {
+            isHighContrast: true, foreground: { value: "#000000" }, background: { value: "#FFFFFF" },
+            foregroundSelected: { value: "#000000" }, foregroundNeutralSecondary: { value: "#000000" }, hyperlink: { value: "#000000" },
+        });
+    }
+
     private get canInteract(): boolean {
         const h = this.host as any;
         return (h?.hostCapabilities?.allowInteractions ?? h?.allowInteractions) !== false;
@@ -245,7 +282,7 @@ export class Visual implements IVisual {
         st.id = ID;
         st.textContent = [
             ".tcwc text[data-word]{cursor:pointer;outline:none}",
-            ".tcwc text[data-word]:focus-visible{paint-order:stroke;stroke:#1F4E80;stroke-width:3px;stroke-linejoin:round}",
+            ".tcwc text[data-word]:focus-visible{paint-order:stroke;stroke:var(--tcwc-focus,#1A73E8);stroke-width:calc(var(--tcwc-focus-w,2px) + 1px);stroke-linejoin:round}",
             ".tcwc .tcwc-in{transition:opacity .45s ease, transform .45s cubic-bezier(.2,.8,.2,1)}",
             "@media (prefers-reduced-motion: reduce){.tcwc .tcwc-in{transition:none!important}}",
             // Pantalla de inicio de la serie (1.1)
@@ -280,7 +317,7 @@ export class Visual implements IVisual {
             ".tcwc-landing-s .cl-icon{width:26px;height:26px;border-radius:6px}",
             ".tcwc-landing-s .cl-title{font-size:14px}",
             // Consejos de configuración (solo editando)
-            ".tcwc-guide{position:absolute;left:8px;right:8px;bottom:8px;z-index:40;display:flex;flex-direction:column;gap:4px;padding:6px 30px 6px 8px;border:1px solid #2B6CB0;border-radius:8px;background:#FFFFFF;color:#252423;box-shadow:0 4px 14px rgba(0,0,0,.16);font:11.5px 'Segoe UI',sans-serif;cursor:default}",
+            ".tcwc-guide{position:absolute;left:8px;right:8px;bottom:8px;z-index:40;display:flex;flex-direction:column;gap:4px;padding:6px 30px 6px 8px;border:1px solid #2B6CB0;border-radius:8px;background:#FFFFFF;color:#252423;box-shadow:0 4px 14px rgba(0,0,0,.16);font:11.5px " + FONT_STACK + ";cursor:default}",
             ".tcwc-guide .tcwc-g-row{display:flex;flex-wrap:wrap;align-items:center;gap:5px}",
             ".tcwc-guide .tcwc-g-lbl{font-weight:600;margin-right:2px}",
             ".tcwc-guide .tcwc-g-field{color:#605E5C;margin-right:6px}",
@@ -288,7 +325,7 @@ export class Visual implements IVisual {
             ".tcwc-guide .tcwc-g-btn{border:1px solid;border-radius:999px;background:transparent;padding:2px 9px;font:inherit;cursor:pointer}",
             ".tcwc-guide .tcwc-g-close{position:absolute;top:4px;right:6px;border:none;background:transparent;cursor:pointer;color:#605E5C;font-size:12px}",
             ".tcwc-guide button:focus-visible{outline:2px solid #005A9E;outline-offset:1px}",
-            ".tcwc-link{border:1px solid #2B6CB0;background:transparent;color:#2B6CB0;border-radius:4px;padding:2px 8px;font:11px 'Segoe UI',sans-serif;cursor:pointer;margin-left:4px}",
+            ".tcwc-link{border:1px solid #2B6CB0;background:transparent;color:#2B6CB0;border-radius:4px;padding:2px 8px;font:11px " + FONT_STACK + ";cursor:pointer;margin-left:4px}",
             ".tcwc-link:focus-visible{outline:2px solid #1F4E80;outline-offset:2px}",
         ].join("\n");
         (document.head || this.root).appendChild(st);
@@ -326,7 +363,7 @@ export class Visual implements IVisual {
                 let p = this.images.get(src);
                 if (!p) { p = CloudLayout.loadImage(document, src); this.images.set(src, p); }
                 p.then(img => {
-                    if (token === this.updateToken) { this.render(options, img); this.warnings(dv); this.renderGuide(); this.updateOutlines(options); }
+                    if (token === this.updateToken) { this.render(options, img); this.warnings(dv); this.renderGuide(); this.renderFormatPanel(); this.updateOutlines(options); }
                     this.events.renderingFinished(options);
                 }).catch(err => this.events.renderingFailed(options, String(err)));
                 return;
@@ -334,6 +371,7 @@ export class Visual implements IVisual {
             this.render(options, null);
             this.warnings(dv);
             this.renderGuide();
+            this.renderFormatPanel();
             this.updateOutlines(options);
             this.events.renderingFinished(options);
         } catch (e) {
@@ -526,7 +564,7 @@ export class Visual implements IVisual {
             });
             this.words = Array.from(seen.values());
         } else {
-            const langs = [["en", s.langEn], ["es", s.langEs], ["pt", s.langPt], ["fr", s.langFr], ["de", s.langDe], ["it", s.langIt]]
+            const langs = [["en", s.langEn], ["es", s.langEs], ["pt", s.langPt], ["fr", s.langFr], ["de", s.langDe], ["it", s.langIt], ["nl", s.langNl], ["pl", s.langPl]]
                 .filter(x => x[1]).map(x => x[0] as string);
             if (s.autoLang) {
                 for (const lg of detectLanguages(cat.values.map(v => (v === null || v === undefined ? "" : String(v))))) {
@@ -633,12 +671,27 @@ export class Visual implements IVisual {
         svg.setAttribute("width", String(W)); svg.setAttribute("height", String(H));
         svg.setAttribute("aria-label", this.t("UI_AriaCloud", "Word cloud") + ", " + this.words.length + " " + this.t("UI_AriaWords", "words"));
 
-        const pal = this.host.colorPalette as any;
+        const pal = this.pal();
         const hc = !!pal.isHighContrast;
         const bg = hc ? pal.background?.value : s.background;
+        // Foco del teclado: color y grosor de Accesibilidad (en alto contraste, el del tema).
+        this.root.style.setProperty("--tcwc-focus", hc ? (pal.foregroundSelected?.value || pal.foreground?.value || "#000") : (s.focusColor || "#1A73E8"));
+        this.root.style.setProperty("--tcwc-focus-w", s.focusWidth + "px");
         const bgRect = document.createElementNS(SVG, "rect");
         bgRect.setAttribute("width", String(W)); bgRect.setAttribute("height", String(H));
         bgRect.setAttribute("fill", bg || "transparent"); bgRect.setAttribute("data-bg", "1");
+        if (!hc && s.bgGrad) {
+            const defs = document.createElementNS(SVG, "defs");
+            const lg = document.createElementNS(SVG, "linearGradient");
+            lg.setAttribute("id", "tcwc-bg"); lg.setAttribute("x1", "0"); lg.setAttribute("y1", "0"); lg.setAttribute("x2", "1"); lg.setAttribute("y2", "1");
+            s.bgGrad.forEach((c, i) => {
+                const st = document.createElementNS(SVG, "stop");
+                st.setAttribute("offset", String(i / (s.bgGrad!.length - 1))); st.setAttribute("stop-color", c);
+                lg.appendChild(st);
+            });
+            defs.appendChild(lg); svg.appendChild(defs);
+            bgRect.setAttribute("fill", "url(#tcwc-bg)");
+        }
         this.subSelectable(bgRect, "background", this.t("Prop_colors_background", "Background"), powerbi.visuals.SubSelectionStylesType.Shape);
         svg.appendChild(bgRect);
 
@@ -684,13 +737,16 @@ export class Visual implements IVisual {
         const lo = f(Math.max(0, wMin)), hi = f(Math.max(0, wMax));
         // El tamaño máximo se acota al visual y, con forma, a lo que la forma deja libre.
         const shapeK = mask ? clamp(Math.sqrt(coverage) * 1.15, 0.4, 1) : 1;
-        const maxFont0 = Math.min(clamp(s.maxFont, 6, 300), H * 0.35, W * 0.2) * shapeK;
-        const minFont0 = Math.min(clamp(s.minFont, 4, 200), maxFont0);
+        // 1.2: el panel está en pt (como los nativos); el motor trabaja en px. Ninguna palabra baja del texto mínimo
+        // de Accesibilidad, salvo que el visual no tenga sitio ni para eso.
+        const minText = ptToPx(s.minTextSize);
+        const maxFont0 = Math.min(ptToPx(clamp(s.maxFont, 5, 225)), H * 0.35, W * 0.2) * shapeK;
+        const minFont0 = Math.min(Math.max(ptToPx(clamp(s.minFont, 3, 150)), minText), maxFont0);
         const angles = this.angles();
-        const family = s.fontFamily || DEFAULTS.fontFamily;
+        const family = fontStack(s.fontFamily);
         const weight = s.bold ? "700" : "400";
         const fillOn = !!mask && s.fillShape;
-        const fillMin = clamp(s.fillMinFont, 4, 30);
+        const fillMin = Math.max(ptToPx(clamp(s.fillMinFont, 3, 22)), minText);
 
         let factor = 1;
         let result = null as ReturnType<CloudLayout["run"]>;
@@ -754,7 +810,7 @@ export class Visual implements IVisual {
             el.setAttribute("data-word", String(p.index));
             el.setAttribute("x", String(p.x)); el.setAttribute("y", String(p.y));
             el.setAttribute("text-anchor", "middle");
-            el.setAttribute("font-size", String(p.size));
+            el.setAttribute("font-size", String(p.size)); // tipografia: px
             el.setAttribute("font-family", family);
             el.setAttribute("font-weight", weight);
             if (s.italic) el.setAttribute("font-style", "italic");
@@ -979,13 +1035,13 @@ export class Visual implements IVisual {
     /** Aviso en el visual cuando el clic no puede filtrar entero: dice por qué y qué hacer. */
     private showNotice(n: number, cap: number): void {
         this.hideNotice();
-        const pal: any = this.host.colorPalette;
+        const pal: any = this.pal();
         const hc = !!pal?.isHighContrast;
         const fmt = (x: number) => { try { return x.toLocaleString(this.host.locale || undefined); } catch { return String(x); } };
         const el = document.createElement("div");
         el.className = "tcwc-notice";
         el.setAttribute("role", "status");
-        el.style.cssText = "position:absolute;left:0;right:0;bottom:0;z-index:30;padding:7px 12px;line-height:1.4;font:11.5px 'Segoe UI',sans-serif;"
+        el.style.cssText = "position:absolute;left:0;right:0;bottom:0;z-index:30;padding:7px 12px;line-height:1.4;font:11.5px " + FONT_STACK + ";"
             + (hc ? `background:${pal.background?.value || "#000"};color:${pal.foreground?.value || "#FFF"};border-top:1px solid ${pal.foreground?.value || "#FFF"};`
                   : "background:#FDF3E7;color:#7A4E12;border-top:1px solid #E8A020;");
         const a = document.createElement("div");
@@ -1064,7 +1120,7 @@ export class Visual implements IVisual {
         this.root.querySelectorAll(".tcwc-landing, .tcwc-guide").forEach(n => n.remove());
         const w = this.lastOptions?.viewport?.width || this.root.clientWidth || 0, h = this.lastOptions?.viewport?.height || this.root.clientHeight || 0;
         const size = (w >= 560 && h >= 300) ? "l" : (w >= 320 && h >= 200) ? "m" : "s";
-        const pal: any = this.host.colorPalette;
+        const pal: any = this.pal();
         const hc = !!pal?.isHighContrast;
         const fg = hc ? (pal.foreground?.value || "#FFFFFF") : "";
         const el = document.createElement("div");
@@ -1153,7 +1209,7 @@ export class Visual implements IVisual {
         this.root.querySelectorAll(".tcwc-guide").forEach(n => n.remove());
         const vp = this.lastOptions?.viewport;
         if (!this.editing || this.formatMode || !this.settings.guide || !this.canInteract || !vp || vp.width < 360 || vp.height < 220) return;
-        const pal: any = this.host.colorPalette;
+        const pal: any = this.pal();
         const hc = !!pal?.isHighContrast;
         const azul = hc ? (pal.foregroundSelected?.value || "#FFFF00") : "#2B6CB0";
         const fg = hc ? (pal.foreground?.value || "#FFF") : "";
@@ -1201,8 +1257,8 @@ export class Visual implements IVisual {
         marca(p.color, this.t("Role_colorBy", "Color value"));
         marca(p.tips, this.t("Role_tooltips", "Tooltips"));
         const f1 = fila(this.t("UI_GuideStyle", "Try a style:"));
-        ([["clean", "Enum_tpl_clean", "Clean"], ["bold", "Enum_tpl_bold", "Bold"], ["editorial", "Enum_tpl_editorial", "Editorial"],
-          ["mono", "Enum_tpl_mono", "Monochrome"], ["poster", "Enum_tpl_poster", "Poster"]] as [string, string, string][])
+        ([["report", "Enum_tpl_report", "Report theme"], ["clean", "Enum_tpl_clean", "Classic"], ["boardroom", "Enum_tpl_boardroom", "Boardroom"],
+          ["aurora", "Enum_tpl_aurora", "Aurora"], ["terrace", "Enum_tpl_terrace", "Terrace"], ["poster", "Enum_tpl_poster", "Poster"]] as [string, string, string][])
             .forEach(([v, k, d]) => boton(f1, this.t(k, d), this.settings.template === v, () => guardar("style", { template: v })));
         const f2 = fila(this.t("UI_GuideShape", "Shape:"));
         ([["rectangle", "Enum_sh_rectangle", "Rectangle"], ["ellipse", "Enum_sh_ellipse", "Ellipse"], ["circle", "Enum_sh_circle", "Circle"],
@@ -1223,6 +1279,56 @@ export class Visual implements IVisual {
     }
 
     // ── Panel de formato ──────────────────────────────────────────────────────
+
+    // ── Copiar y pegar formato (pieza común plantilla.ts, 1.2) ───────────────
+
+    /** No viaja lo que cambia qué palabras salen o cómo se leen (idiomas, minúsculas, valor neutro), ni la guía. */
+    private static readonly FORMATO_FUERA = ["style.guide", "style.copyFormat", "freeText", "words.lowerCase", "colors.neutral", "accessibility"];
+    private static readonly FORMATO_RANGO: Record<string, [number, number]> = {
+        "words.maxWords": [1, 1000], "words.minFont": [3, 150], "words.maxFont": [5, 225], "words.padding": [0, 20],
+        "orientation.verticalShare": [0, 100], "orientation.fromAngle": [-90, 90], "orientation.toAngle": [-90, 90], "orientation.steps": [1, 12],
+        "layout.silhouetteOpacity": [0, 100], "layout.outlineWidth": [0, 20], "layout.fillMinFont": [3, 22], "layout.jitter": [0, 100], "layout.seed": [0, 99999],
+    };
+    private panelFormato: PanelFormato | null = null;
+
+    /** Lista blanca sacada del propio panel (hecho a mano, como el de Histogram): tipo por control y rango. */
+    private formatSpec(): EspecificacionFormato {
+        const out: EspecificacionFormato = {};
+        const fuera = Visual.FORMATO_FUERA;
+        const put = (d: any, pr: PropiedadFormato) => {
+            if (!d || d.selector || fuera.indexOf(d.objectName) >= 0 || fuera.indexOf(d.objectName + "." + d.propertyName) >= 0) return;
+            const r = Visual.FORMATO_RANGO[d.objectName + "." + d.propertyName];
+            if (r && pr.tipo === "numero") { pr.min = r[0]; pr.max = r[1]; }
+            (out[d.objectName] = out[d.objectName] || {})[d.propertyName] = pr;
+        };
+        for (const c of (this.getFormattingModel() as any).cards || []) for (const g of c.groups || []) for (const sl of g.slices || []) {
+            const t = sl.control?.type, pr = sl.control?.properties || {};
+            if (t === powerbi.visuals.FormattingComponent.FontPicker) put(pr.descriptor, { tipo: "fuente" });
+            else if (t === powerbi.visuals.FormattingComponent.ColorPicker) put(pr.descriptor, { tipo: "color" });
+            else if (t === powerbi.visuals.FormattingComponent.ToggleSwitch) put(pr.descriptor, { tipo: "si" });
+            else if (t === powerbi.visuals.FormattingComponent.NumUpDown) put(pr.descriptor, { tipo: "numero" });
+            else if (t === powerbi.visuals.FormattingComponent.Dropdown) put(pr.descriptor, { tipo: "lista", valores: (pr.items || []).map((i: any) => String(i.value)) });
+        }
+        return out;
+    }
+
+    /** Panel de copiar/pegar formato: solo editando, fuera del modo formato y con interacciones. El clic persiste. */
+    private renderFormatPanel(): void {
+        const objs: any = this.lastOptions?.dataViews?.[0]?.metadata?.objects ?? {};
+        const pedido = this.editing && !this.formatMode && this.canInteract && objs?.style?.copyFormat === true;
+        if (!pedido) { this.panelFormato?.el.remove(); this.panelFormato = null; return; }   // al cerrarlo se olvida lo pegado
+        const objetos = () => this.lastOptions?.dataViews?.[0]?.metadata?.objects as any;
+        const spec = () => this.formatSpec();
+        this.panelFormato = this.panelFormato || crearPanelFormato({
+            visual: "word-cloud", nombre: "Word Cloud", locale: String((this.host as any).locale || "en-US"), spec, objetos,
+            aplicar: nuevo => this.host.persistProperties(cambiosFormato(nuevo, objetos(), spec(), { style: { copyFormat: false } }) as any),
+            cerrar: () => this.host.persistProperties({ merge: [{ objectName: "style", selector: null as any, properties: { copyFormat: false } }] }),
+        });
+        const p = this.pal();
+        this.panelFormato.colores(p.isHighContrast ? { fondo: p.background?.value ?? "#000000", texto: p.foreground?.value ?? "#FFFFFF",
+            borde: p.foregroundSelected?.value ?? "#FFFF00" } : null);
+        if (this.panelFormato.el.parentNode !== this.root) this.root.appendChild(this.panelFormato.el);
+    }
 
     public getFormattingModel(): powerbi.visuals.FormattingModel {
         const s = this.settings;
@@ -1256,8 +1362,11 @@ export class Visual implements IVisual {
                 card("style", "Style template", [
                     tog("style", "guide", "Show setup tips", s.guide),
                     dd("style", "template", "Template", s.template, [
-                        ["none", "Enum_tpl_none", "None"], ["clean", "Enum_tpl_clean", "Clean"], ["bold", "Enum_tpl_bold", "Bold"],
-                        ["editorial", "Enum_tpl_editorial", "Editorial"], ["mono", "Enum_tpl_mono", "Monochrome"], ["poster", "Enum_tpl_poster", "Poster"]]),
+                        ["report", "Enum_tpl_report", "Report theme"], ["clean", "Enum_tpl_clean", "Classic"],
+                        ["boardroom", "Enum_tpl_boardroom", "Boardroom"], ["ledger", "Enum_tpl_ledger", "Ledger"], ["editorial", "Enum_tpl_editorial", "Editorial"],
+                        ["signal", "Enum_tpl_signal", "Signal"], ["aurora", "Enum_tpl_aurora", "Aurora"], ["terrace", "Enum_tpl_terrace", "Terrace"],
+                        ["bold", "Enum_tpl_bold", "Bold"], ["mono", "Enum_tpl_mono", "Monochrome"], ["poster", "Enum_tpl_poster", "Poster"], ["none", "Enum_tpl_none", "None"]]),
+                    tog("style", "copyFormat", "Copy or paste format", this.lastOptions?.dataViews?.[0]?.metadata?.objects?.["style"]?.["copyFormat"] === true),
                 ]),
                 card("words", "Words", [
                     num("words", "maxWords", "Maximum words", s.maxWords),
@@ -1280,6 +1389,8 @@ export class Visual implements IVisual {
                     tog("freeText", "langFr", "French stopwords", s.langFr),
                     tog("freeText", "langDe", "German stopwords", s.langDe),
                     tog("freeText", "langIt", "Italian stopwords", s.langIt),
+                    tog("freeText", "langNl", "Dutch stopwords", s.langNl),
+                    tog("freeText", "langPl", "Polish stopwords", s.langPl),
                     num("freeText", "minLength", "Minimum word length", s.minLength),
                     txt("freeText", "exclude", "Exclude words (comma separated)", s.exclude),
                     tog("freeText", "bigrams", "Include two-word phrases", s.bigrams),
@@ -1321,6 +1432,12 @@ export class Visual implements IVisual {
                     col("colors", "highColor", "High color", s.highColor),
                     num("colors", "neutral", "Neutral value", s.neutral),
                     col("colors", "background", "Background", s.background),
+                ]),
+                card("accessibility", "Accessibility", [
+                    dd("accessibility", "highContrast", "High contrast", s.hcMode, [["auto", "Enum_hc_auto", "Automatic (Windows setting)"], ["on", "Enum_hc_on", "On"]]),
+                    col("accessibility", "focusColor", "Focus color", s.focusColor),
+                    num("accessibility", "focusWidth", "Focus width", s.focusWidth),
+                    num("accessibility", "minTextSize", "Minimum text size", s.minTextSize),
                 ]),
             ],
         } as any;

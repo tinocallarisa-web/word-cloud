@@ -146,12 +146,12 @@ export class CloudLayout {
             let size = 400;
             ctx.textAlign = "center"; ctx.textBaseline = "middle";
             const fits = (sz: number) => {
-                ctx.font = `900 ${sz}px ${spec.family}`;
+                ctx.font = `900 ${sz}px ${spec.family}`; // tipografia: px
                 const w = Math.max(...lines.map(l => ctx.measureText(l).width));
                 return w <= W * (1 - 2 * margin) && sz * 1.05 * lines.length <= H * (1 - 2 * margin);
             };
             while (size > 8 && !fits(size)) size *= 0.92;
-            ctx.font = `900 ${size}px ${spec.family}`;
+            ctx.font = `900 ${size}px ${spec.family}`; // tipografia: px
             const lh = size * 1.05, top = H / 2 - (lines.length - 1) * lh / 2;
             lines.forEach((l, i) => ctx.fillText(l, W / 2, top + i * lh));
         } else if (spec.kind === "image") {
@@ -245,7 +245,7 @@ export class CloudLayout {
     private sprite(word: LayoutWord, rotate: number, o: LayoutOptions): Sprite | null {
         const ctx = this.ctx;
         const font = `${o.fontWeight} ${word.size}px ${o.fontFamily}`;
-        ctx.font = font;
+        ctx.font = font; // tipografia: px
         const m = ctx.measureText(word.text);
         const asc = m.actualBoundingBoxAscent || word.size * 0.8;
         const desc = m.actualBoundingBoxDescent || word.size * 0.2;
@@ -259,7 +259,7 @@ export class CloudLayout {
 
         this.canvas.width = w; this.canvas.height = h;
         ctx.clearRect(0, 0, w, h);
-        ctx.font = font;
+        ctx.font = font; // tipografia: px
         ctx.textAlign = "center";
         ctx.textBaseline = "alphabetic";
         ctx.fillStyle = "#000"; ctx.strokeStyle = "#000";

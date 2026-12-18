@@ -139,24 +139,49 @@
           "type": {
             "enumeration": [
               {
-                "value": "none",
-                "displayName": "None",
-                "displayNameKey": "Enum_tpl_none"
+                "value": "report",
+                "displayName": "Report theme",
+                "displayNameKey": "Enum_tpl_report"
               },
               {
                 "value": "clean",
-                "displayName": "Clean",
+                "displayName": "Classic",
                 "displayNameKey": "Enum_tpl_clean"
               },
               {
-                "value": "bold",
-                "displayName": "Bold",
-                "displayNameKey": "Enum_tpl_bold"
+                "value": "boardroom",
+                "displayName": "Boardroom",
+                "displayNameKey": "Enum_tpl_boardroom"
+              },
+              {
+                "value": "ledger",
+                "displayName": "Ledger",
+                "displayNameKey": "Enum_tpl_ledger"
               },
               {
                 "value": "editorial",
                 "displayName": "Editorial",
                 "displayNameKey": "Enum_tpl_editorial"
+              },
+              {
+                "value": "signal",
+                "displayName": "Signal",
+                "displayNameKey": "Enum_tpl_signal"
+              },
+              {
+                "value": "aurora",
+                "displayName": "Aurora",
+                "displayNameKey": "Enum_tpl_aurora"
+              },
+              {
+                "value": "terrace",
+                "displayName": "Terrace",
+                "displayNameKey": "Enum_tpl_terrace"
+              },
+              {
+                "value": "bold",
+                "displayName": "Bold",
+                "displayNameKey": "Enum_tpl_bold"
               },
               {
                 "value": "mono",
@@ -167,6 +192,11 @@
                 "value": "poster",
                 "displayName": "Poster",
                 "displayNameKey": "Enum_tpl_poster"
+              },
+              {
+                "value": "none",
+                "displayName": "None",
+                "displayNameKey": "Enum_tpl_none"
               }
             ]
           }
@@ -174,6 +204,13 @@
         "guide": {
           "displayName": "Show setup tips",
           "displayNameKey": "Prop_style_guide",
+          "type": {
+            "bool": true
+          }
+        },
+        "copyFormat": {
+          "displayName": "Copy or paste format",
+          "displayNameKey": "Prop_style_copyFormat",
           "type": {
             "bool": true
           }
@@ -331,6 +368,20 @@
         "langIt": {
           "displayName": "Italian stopwords",
           "displayNameKey": "Prop_freeText_langIt",
+          "type": {
+            "bool": true
+          }
+        },
+        "langNl": {
+          "displayName": "Dutch stopwords",
+          "displayNameKey": "Prop_freeText_langNl",
+          "type": {
+            "bool": true
+          }
+        },
+        "langPl": {
+          "displayName": "Polish stopwords",
+          "displayNameKey": "Prop_freeText_langPl",
           "type": {
             "bool": true
           }
@@ -1073,6 +1124,55 @@
                 "color": true
               }
             }
+          }
+        }
+      }
+    },
+    "accessibility": {
+      "displayName": "Accessibility",
+      "displayNameKey": "Obj_accessibility",
+      "properties": {
+        "highContrast": {
+          "displayName": "High contrast",
+          "displayNameKey": "Prop_accessibility_highContrast",
+          "type": {
+            "enumeration": [
+              {
+                "value": "auto",
+                "displayName": "Automatic (Windows setting)",
+                "displayNameKey": "Enum_hc_auto"
+              },
+              {
+                "value": "on",
+                "displayName": "On",
+                "displayNameKey": "Enum_hc_on"
+              }
+            ]
+          }
+        },
+        "focusColor": {
+          "displayName": "Focus color",
+          "displayNameKey": "Prop_accessibility_focusColor",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        },
+        "focusWidth": {
+          "displayName": "Focus width",
+          "displayNameKey": "Prop_accessibility_focusWidth",
+          "type": {
+            "numeric": true
+          }
+        },
+        "minTextSize": {
+          "displayName": "Minimum text size",
+          "displayNameKey": "Prop_accessibility_minTextSize",
+          "type": {
+            "numeric": true
           }
         }
       }

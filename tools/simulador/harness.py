@@ -64,8 +64,8 @@ def dv_text(textos, query="C.Comment"):
                             "values": []}}
 
 
-def dv_words(words):
-    return {"metadata": {"columns": [], "objects": {}},
+def dv_words(words, objects=None):
+    return {"metadata": {"columns": [], "objects": objects or {}},
             "categorical": {"categories": [{"source": {"displayName": "Word", "queryName": "W.Word", "roles": {"words": True}}, "values": words}],
                             "values": []}}
 
@@ -75,7 +75,7 @@ def check(name, ok, detail=""):
     if not ok: FALLOS.append(name)
 
 
-async def page(browser, data, W=900, H=520, filters=None):
+async def page(browser, data, W=900, H=520, filters=None, view=0):
     drop = os.path.join(ROOT, ".tmp", "drop")
     guid = json.load(io.open(os.path.join(drop, "pbiviz.json"), encoding="utf-8"))["visual"]["guid"]
     pg = await browser.new_page(viewport={"width": W, "height": H})
@@ -86,14 +86,14 @@ async def page(browser, data, W=900, H=520, filters=None):
     await pg.add_script_tag(content=STUB)
     await pg.add_script_tag(path=os.path.join(drop, "visual.js"))
     await pg.evaluate("(g) => { window.__v = powerbi.visuals.plugins[g].create({ element: document.getElementById('host'), host: __host }); }", guid)
-    await upd(pg, data, W, H, filters)
+    await upd(pg, data, W, H, filters, view)
     pg.errs = errs
     return pg
 
 
-async def upd(pg, data, W=900, H=520, filters=None):
-    await pg.evaluate("([dv, W, H, jf]) => __v.update({ dataViews: [dv], viewport: {width: W, height: H}, type: 2, operationKind: 0, viewMode: 0, jsonFilters: jf || [] })",
-                      [data, W, H, filters])
+async def upd(pg, data, W=900, H=520, filters=None, view=0):
+    await pg.evaluate("([dv, W, H, jf, vm]) => __v.update({ dataViews: [dv], viewport: {width: W, height: H}, type: 2, operationKind: 0, viewMode: vm, jsonFilters: jf || [] })",
+                      [data, W, H, filters, view])
     await pg.wait_for_timeout(700)
 
 
@@ -199,6 +199,69 @@ async def main():
         c = await calls(pg)
         check("Words: select() con las filas de la palabra, sin filtro", any(x[0] == "select" for x in c) and not any(x[0] == "filter" for x in c), str(c))
         check("Words: sin errores", not pg.errs, str(pg.errs[:2]))
+        await pg.close()
+
+        # ── 1.2: estilos, pt, accesibilidad, copiar formato, idiomas ──
+        PAL = ["Ventas", "Clientes", "Entrega", "Factura", "Calidad", "Precio", "Servicio", "Soporte", "Pedido", "Almacén",
+               "Ruta", "Stock", "Margen", "Bulto", "Camión", "Tienda", "Bar", "Hotel", "Restaurante", "Distribuidor"]
+        os.makedirs(os.path.join(ROOT, "tools", "simulador", "capturas"), exist_ok=True)
+        for st in ["report", "clean", "boardroom", "ledger", "editorial", "signal", "aurora", "terrace", "bold", "mono", "poster"]:
+            pg = await page(b, dv_words(PAL, {"style": {"template": st}}), W=520, H=300)
+            await pg.screenshot(path=os.path.join(ROOT, "tools", "simulador", "capturas", f"estilo_{st}.png"))
+            fill = await pg.evaluate("() => document.querySelector('rect[data-bg]').getAttribute('fill')")
+            if st == "aurora": check("Aurora: fondo degradado", fill == "url(#tcwc-bg)", fill)
+            if st == "boardroom": check("Boardroom: fondo #16263D", fill.upper() == "#16263D", fill)
+            if st == "report":
+                cols = await pg.evaluate("() => Array.from(document.querySelectorAll('text[data-word]')).map(t => t.getAttribute('fill'))")
+                check("Report theme por defecto en el estilo report: colores del tema", set(cols) == {"#118DFF"}, str(set(cols)))
+            check(f"estilo {st}: sin errores", not pg.errs, str(pg.errs[:2]))
+            await pg.close()
+        # Por defecto (sin estilo guardado) = Report theme
+        pg = await page(b, dv_words(PAL), W=520, H=300)
+        cols = await pg.evaluate("() => Array.from(document.querySelectorAll('text[data-word]')).map(t => t.getAttribute('fill'))")
+        check("Sin estilo guardado: Report theme", set(cols) == {"#118DFF"}, str(set(cols)))
+        await pg.close()
+        # pt: 48 pt = 64 px como tope; mínimo de Accesibilidad 12 pt = 16 px
+        pg = await page(b, dv_words(PAL, {"style": {"template": "clean"}}), W=1200, H=900)
+        sizes = await pg.evaluate("() => Array.from(document.querySelectorAll('text[data-word]')).map(t => +t.getAttribute('font-size'))")
+        check("pt: la mayor palabra no pasa de 48 pt (64 px)", max(sizes) <= 64.01 and max(sizes) > 50, str(max(sizes)))
+        await pg.close()
+        PESOS = PAL + PAL[:3] * 30      # tres palabras pesan 31 y el resto 1: hay palabras pequeñas
+        pg = await page(b, dv_words(PESOS, {"style": {"template": "clean"}}), W=1200, H=900)
+        sizes = await pg.evaluate("() => Array.from(document.querySelectorAll('text[data-word]:not([data-repeat])')).map(t => +t.getAttribute('font-size'))")
+        check("Sin mínimo: hay palabras de menos de 16 px", min(sizes) < 15, str(min(sizes)))
+        await pg.close()
+        pg = await page(b, dv_words(PESOS, {"style": {"template": "clean"}, "accessibility": {"minTextSize": 12}}), W=1200, H=900)
+        sizes = await pg.evaluate("() => Array.from(document.querySelectorAll('text[data-word]:not([data-repeat])')).map(t => +t.getAttribute('font-size'))")
+        check("Accesibilidad: ninguna palabra bajo 12 pt (16 px)", min(sizes) >= 15.99, str(min(sizes)))
+        await pg.close()
+        # Alto contraste forzado
+        pg = await page(b, dv_words(PAL, {"accessibility": {"highContrast": "on"}}), W=520, H=300)
+        cols = await pg.evaluate("() => Array.from(document.querySelectorAll('text[data-word]')).map(t => t.getAttribute('fill'))")
+        check("Alto contraste On: palabras en negro", set(cols) == {"#000000"}, str(set(cols)))
+        await pg.close()
+        # Panel: tarjeta Accesibilidad e idiomas nuevos
+        pg = await page(b, dv_words(PAL), W=520, H=300)
+        cards = await pg.evaluate("() => __v.getFormattingModel().cards.map(c => c.uid)")
+        check("Panel: tarjeta Accessibility", "accessibility_card" in cards, str(cards))
+        sl = await pg.evaluate("() => __v.getFormattingModel().cards.find(c => c.uid === 'freeText_card').groups[0].slices.map(s => s.uid)")
+        check("Panel: neerlandés y polaco", "freeText_langNl" in sl and "freeText_langPl" in sl)
+        await pg.close()
+        # Copiar formato: solo editando y con copyFormat
+        pg = await page(b, dv_words(PAL, {"style": {"copyFormat": True}}), W=700, H=420, view=1)
+        n = await pg.evaluate("() => document.querySelectorAll('#host textarea').length")
+        check("Copiar formato: panel al editar", n >= 1, str(n))
+        await pg.screenshot(path=os.path.join(ROOT, "tools", "simulador", "capturas", "copiar_formato.png"))
+        await pg.close()
+        pg = await page(b, dv_words(PAL, {"style": {"copyFormat": True}}), W=700, H=420, view=0)
+        n = await pg.evaluate("() => document.querySelectorAll('#host textarea').length")
+        check("Copiar formato: nada en lectura", n == 0, str(n))
+        await pg.close()
+        # Neerlandés: las palabras vacías no salen
+        nl = ["de klant is niet tevreden met de levering van het pakket"] * 3 + ["de levering was te laat en het pakket was kapot"] * 3
+        pg = await page(b, dv_text([t + " " + str(i) for i, t in enumerate(nl)], query="C.Comment"), W=520, H=300)
+        ws = await pg.evaluate("() => Array.from(document.querySelectorAll('text[data-word]:not([data-repeat])')).map(t => t.textContent.toLowerCase())")
+        check("Neerlandés detectado: sin 'het', 'niet', 'was'", not ({"het", "niet", "was", "met"} & set(ws)) and "levering" in ws, str(ws[:12]))
         await pg.close()
         await b.close()
     print("\nFALLOS:", FALLOS if FALLOS else "ninguno")

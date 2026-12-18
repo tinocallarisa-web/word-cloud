@@ -17,6 +17,23 @@ PT_PT = [("Usuário", "Utilizador"), ("Dicas de ferramenta", "Descrições"), ("
 
 # clave: [inglés, es, fr, de, it, pt-BR, nl, pl, ja, zh, ko]
 NUEVAS = {
+    "Enum_tpl_report": ["Report theme", "Tema del informe", "Thème du rapport", "Berichtsdesign", "Tema del report", "Tema do relatório", "Rapportthema", "Motyw raportu", "レポートのテーマ", "报表主题", "보고서 테마"],
+    "Enum_tpl_clean": ["Classic", "Clásico", "Classic", "Classic", "Classic", "Classic", "Classic", "Classic", "Classic", "Classic", "Classic"],
+    "Enum_tpl_boardroom": ["Boardroom", "Boardroom", "Boardroom", "Boardroom", "Boardroom", "Boardroom", "Boardroom", "Boardroom", "Boardroom", "Boardroom", "Boardroom"],
+    "Enum_tpl_ledger": ["Ledger", "Ledger", "Ledger", "Ledger", "Ledger", "Ledger", "Ledger", "Ledger", "Ledger", "Ledger", "Ledger"],
+    "Enum_tpl_signal": ["Signal", "Signal", "Signal", "Signal", "Signal", "Signal", "Signal", "Signal", "Signal", "Signal", "Signal"],
+    "Enum_tpl_aurora": ["Aurora", "Aurora", "Aurora", "Aurora", "Aurora", "Aurora", "Aurora", "Aurora", "Aurora", "Aurora", "Aurora"],
+    "Enum_tpl_terrace": ["Terrace", "Terrace", "Terrace", "Terrace", "Terrace", "Terrace", "Terrace", "Terrace", "Terrace", "Terrace", "Terrace"],
+    "Obj_accessibility": ["Accessibility", "Accesibilidad", "Accessibilité", "Barrierefreiheit", "Accessibilità", "Acessibilidade", "Toegankelijkheid", "Ułatwienia dostępu", "アクセシビリティ", "辅助功能", "접근성"],
+    "Prop_accessibility_highContrast": ["High contrast", "Alto contraste", "Contraste élevé", "Hoher Kontrast", "Contrasto elevato", "Alto contraste", "Hoog contrast", "Wysoki kontrast", "ハイ コントラスト", "高对比度", "고대비"],
+    "Enum_hc_auto": ["Automatic (Windows setting)", "Automático (ajuste de Windows)", "Automatique (paramètre Windows)", "Automatisch (Windows-Einstellung)", "Automatico (impostazione di Windows)", "Automático (configuração do Windows)", "Automatisch (Windows-instelling)", "Automatycznie (ustawienie systemu Windows)", "自動 (Windows の設定)", "自动 (Windows 设置)", "자동(Windows 설정)"],
+    "Enum_hc_on": ["On", "Activado", "Activé", "Ein", "Attivato", "Ativado", "Aan", "Włączone", "オン", "开", "켜기"],
+    "Prop_accessibility_focusColor": ["Focus color", "Color del foco", "Couleur du focus", "Fokusfarbe", "Colore del focus", "Cor do foco", "Kleur focus", "Kolor fokusu", "フォーカスの色", "焦点颜色", "포커스 색"],
+    "Prop_accessibility_focusWidth": ["Focus width", "Grosor del foco", "Épaisseur du focus", "Fokusbreite", "Spessore del focus", "Largura do foco", "Breedte focus", "Grubość fokusu", "フォーカスの幅", "焦点宽度", "포커스 두께"],
+    "Prop_accessibility_minTextSize": ["Minimum text size", "Tamaño mínimo del texto", "Taille de texte minimale", "Minimale Textgröße", "Dimensione minima del testo", "Tamanho mínimo do texto", "Minimale tekstgrootte", "Minimalny rozmiar tekstu", "最小のテキスト サイズ", "最小文本大小", "최소 텍스트 크기"],
+    "Prop_style_copyFormat": ["Copy or paste format", "Copiar o pegar formato", "Copier ou coller la mise en forme", "Format kopieren oder einfügen", "Copia o incolla il formato", "Copiar ou colar formatação", "Opmaak kopiëren of plakken", "Kopiuj lub wklej formatowanie", "書式のコピーまたは貼り付け", "复制或粘贴格式", "서식 복사 또는 붙여넣기"],
+    "Prop_freeText_langNl": ["Dutch stopwords", "Palabras vacías en neerlandés", "Mots vides néerlandais", "Niederländische Stoppwörter", "Stopword olandesi", "Palavras vazias em neerlandês", "Nederlandse stopwoorden", "Niderlandzkie słowa pomijane", "オランダ語のストップワード", "荷兰语停用词", "네덜란드어 불용어"],
+    "Prop_freeText_langPl": ["Polish stopwords", "Palabras vacías en polaco", "Mots vides polonais", "Polnische Stoppwörter", "Stopword polacche", "Palavras vazias em polonês", "Poolse stopwoorden", "Polskie słowa pomijane", "ポーランド語のストップワード", "波兰语停用词", "폴란드어 불용어"],
     "UI_Oversized": ["This selection covers {0} comments: more than the {1} Power BI can cross-filter at once, so nothing was filtered.",
         "Esta selección abarca {0} comentarios: más de los {1} que Power BI puede filtrar de una vez, así que no se ha filtrado nada.",
         "Cette sélection couvre {0} commentaires : plus que les {1} que Power BI peut filtrer en une fois, donc rien n'a été filtré.",

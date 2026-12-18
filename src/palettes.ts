@@ -27,6 +27,13 @@ export const PALETTES: Palette[] = [
     { id: "corporate", name: "Corporate", type: "cat", cb: false, colors: ["#1F3A5F", "#3B6A9A", "#5C8DB8", "#8FB4D6", "#4F5D75", "#2D3142", "#BFC0C0"] },
     { id: "neon", name: "Neon", type: "cat", cb: false, colors: ["#FF00A0", "#00E5FF", "#C6FF00", "#FFEA00", "#7C4DFF", "#FF3D00"] },
     { id: "retro", name: "Retro", type: "cat", cb: false, colors: ["#D1495B", "#EDAE49", "#00798C", "#30638E", "#003D5B", "#8F2D56"] },
+    // 1.2: estilos de la colección TCViz (los mismos de KPI Card, Histogram, Pareto…), para que la nube case con ellos.
+    { id: "boardroom", name: "Boardroom", type: "cat", cb: false, colors: ["#C9A45C", "#F2F0E8", "#8FB8E8", "#6FCF97", "#9FB0C6", "#EB8A7B"] },
+    { id: "ledger", name: "Ledger", type: "cat", cb: false, colors: ["#3A3528", "#7A1F1F", "#2F6B3B", "#946A10", "#6E6652"] },
+    { id: "editorial", name: "Editorial", type: "cat", cb: false, colors: ["#111111", "#D7263D", "#5F5F5F", "#8C8C8C"] },
+    { id: "signal", name: "Signal", type: "cat", cb: false, colors: ["#14202B", "#1F7A4D", "#B7791F", "#566472", "#C0392B"] },
+    { id: "aurora", name: "Aurora", type: "cat", cb: false, colors: ["#7CE7D0", "#FFFFFF", "#FFD27D", "#FF9DB0", "#C5D3E3"] },
+    { id: "terrace", name: "Terrace", type: "cat", cb: false, colors: ["#B5532A", "#3A2A1E", "#5E7128", "#B5782A", "#7A6450"] },
     // Secuenciales
     { id: "blues", name: "Blues", type: "seq", cb: true, colors: ["#C6DBEF", "#6BAED6", "#2171B5", "#08306B"] },
     { id: "greens", name: "Greens", type: "seq", cb: true, colors: ["#C7E9C0", "#74C476", "#238B45", "#00441B"] },
