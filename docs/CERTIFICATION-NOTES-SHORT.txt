@@ -1,18 +1,18 @@
 Word Cloud by TCViz 1.2.0.0 - GUID wordCloudTCVizB25C9426AD9548F19EB64B83E0BD386E
 
 SOURCE CODE
-github.com/tinocallarisa-web/word-cloud, branch "certification". Public.
+https://github.com/tinocallarisa-web/word-cloud, branch "certification". Public.
 
 NO KEY NEEDED
-Free visual: no licence, no IVisualLicenseManager, nothing to unlock.
+Free: no licence, no IVisualLicenseManager.
 
 PACKAGE WARNING - FetchMoreData
 pbiviz only detects fetchMoreData in table mappings. This visual uses a categorical
 mapping (window 30000) and calls host.fetchMoreData(true) in src/visual.ts
 (streamSegments), operationKind Append, capped at 60 rounds.
 
-RENDERING EVENTS: one started/finished-or-failed pair per update(). Click repaints do
-not call update().
+RENDERING EVENTS: one started/finished-or-failed pair per update(). Clicks do not call
+update().
 PRIVACY: privileges []. No network calls, no telemetry. Shape images are Base64 only;
 start-screen links open only on a click through host.launchUrl.
 
@@ -43,4 +43,4 @@ WHAT TO CHECK
 6. Format mode: click a word, then the background: on-object panes open.
 7. No fields: start screen with steps and links.
 
-Support: tinocallarisa-web.github.io/word-cloud/support.html
+Support: https://tinocallarisa-web.github.io/word-cloud/support.html
