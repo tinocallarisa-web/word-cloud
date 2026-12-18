@@ -27,6 +27,14 @@ import ISelectionManager = powerbi.extensibility.ISelectionManager;
 import DataView = powerbi.DataView;
 
 const SVG = "http://www.w3.org/2000/svg";
+// 1.2: en modo Text una palabra cubre muchos comentarios. Antes se pasaban por select() las primeras 200 filas y el
+// resto del informe quedaba filtrado a medias sin avisar (confirmado 03-12: palabra en 1.500 comentarios, pasaban 200).
+// Ahora un BasicFilter con el texto exacto de esos comentarios: escalares, el mismo mecanismo que un segmentador, y
+// exacto. Histogram/Pareto miden 10.000 valores con claves enteras; un comentario pesa mucho más por valor, así que el
+// tope es prudente. Por encima no se filtra una parte: se avisa y no se hace nada (una respuesta parcial sería falsa).
+const MAX_FILTER_VALUES = 2000;
+// Respaldo por identidades (columna sin objetivo tabla.columna): select() se cuelga con miles (Donut, 25-11).
+const MAX_SELECT_IDS = 1000;
 
 // ─── Ajustes ──────────────────────────────────────────────────────────────────
 
@@ -159,6 +167,14 @@ export class Visual implements IVisual {
     private truncatedAt = 0;
     private readonly MAX_FETCH_ROUNDS = 60;
     private hasHighlights = false;
+    /** 1.2, modo Text: palabras que forman el filtro propio y su firma, para no esperar a Power BI al repintar. */
+    private selKeys = new Set<string>();
+    private filterApplied = false;
+    private ownFilter: { sig: string; at: number } | null = null;
+    private textTarget: any = null;
+    private textCat: powerbi.DataViewCategoryColumn | null = null;
+    private idOfRow: ((i: number) => ISelectionId) | null = null;
+    private isTextMode = false;
     private lastOptions: VisualUpdateOptions | null = null;
     private editing = false;
     /** Pozos con campo, para los consejos de configuración. */
@@ -196,7 +212,7 @@ export class Visual implements IVisual {
             // Cualquier sitio que no sea una palabra (fondo, silueta, borde) limpia, como en los visuales nativos.
             if (!(e.target as Element).closest?.("[data-word]")) {
                 if (!this.canInteract || this.formatMode) return;
-                this.selectionManager.clear().then(() => this.paintSelection());
+                this.clearAll();
             }
         });
         this.svg.addEventListener("contextmenu", (e) => {
@@ -298,6 +314,7 @@ export class Visual implements IVisual {
                 return;
             }
             const ok = this.readData(dv);
+            if (ok) this.syncFilter(options);
             if (!ok) {
                 this.landing();
                 this.events.renderingFinished(options);
@@ -467,6 +484,9 @@ export class Visual implements IVisual {
         const tipCols = (vals.filter?.(v => v.source.roles?.["tooltips"]) || []) as powerbi.DataViewValueColumn[];
         this.hasHighlights = !!sizeCol?.highlights;
         const isText = !!cat.source.roles?.["text"];
+        this.isTextMode = isText;
+        this.textCat = isText ? cat : null;
+        this.textTarget = isText ? Visual.filterTarget(cat.source?.queryName) : null;
         const s = this.settings;
         const fmtSize = this.formatter(sizeCol?.source?.format, sizeCol);
         this.fields = { words: !isText, text: isText, size: !!sizeCol, color: !!colorCol, tips: tipCols.length > 0 };
@@ -476,6 +496,7 @@ export class Visual implements IVisual {
             return typeof f === "string" && f ? f : undefined;
         };
         const idOf = (i: number) => this.host.createSelectionIdBuilder().withCategory(cat, i).createSelectionId();
+        this.idOfRow = idOf;
         const ruleColorOf = (i: number): string | null => {
             const o = cat.objects?.[i]?.["colors"]?.["wordColor"] as any;
             return o?.solid?.color ?? null;
@@ -537,7 +558,8 @@ export class Visual implements IVisual {
                 }
                 this.words.push({
                     key, text: v.display, weight: v.weight, colorValue, rows: v.rows,
-                    ids: v.rows.slice(0, 200).map(idOf), highlighted: hl, ruleColor: ruleColorOf(v.rows[0]), tooltipExtras: [],
+                    // Solo la primera, para el tooltip: el clic filtra por el texto de todas (selectText).
+                    ids: v.rows.length ? [idOf(v.rows[0])] : [], highlighted: hl, ruleColor: ruleColorOf(v.rows[0]), tooltipExtras: [],
                 });
             });
         }
@@ -798,7 +820,7 @@ export class Visual implements IVisual {
         el.addEventListener("contextmenu", (e) => {
             e.preventDefault(); e.stopPropagation();
             if (!this.canInteract) return;
-            this.selectionManager.showContextMenu(w.ids[0] ?? ({} as ISelectionId), { x: e.clientX, y: e.clientY });
+            this.selectionManager.showContextMenu(this.menuId(w), { x: e.clientX, y: e.clientY });
         });
         el.addEventListener("mousemove", (e) => this.showTooltip(w, e.clientX, e.clientY));
         el.addEventListener("mouseleave", () => this.host.tooltipService.hide({ immediately: false, isTouchEvent: false }));
@@ -819,16 +841,16 @@ export class Visual implements IVisual {
                 case "Home": go(0); break;
                 case "End": go(total - 1); break;
                 case "Enter": case " ": this.select(w, e.ctrlKey || e.metaKey); break;
-                case "Escape": if (this.canInteract) this.selectionManager.clear().then(() => this.paintSelection()); break;
+                case "Escape": if (this.canInteract) this.clearAll(); break;
                 case "ContextMenu": {
                     const r = el.getBoundingClientRect();
-                    if (this.canInteract) this.selectionManager.showContextMenu(w.ids[0] ?? ({} as ISelectionId), { x: r.left + r.width / 2, y: r.top });
+                    if (this.canInteract) this.selectionManager.showContextMenu(this.menuId(w), { x: r.left + r.width / 2, y: r.top });
                     break;
                 }
                 case "F10":
                     if (e.shiftKey && this.canInteract) {
                         const r = el.getBoundingClientRect();
-                        this.selectionManager.showContextMenu(w.ids[0] ?? ({} as ISelectionId), { x: r.left + r.width / 2, y: r.top });
+                        this.selectionManager.showContextMenu(this.menuId(w), { x: r.left + r.width / 2, y: r.top });
                     } else handled = false;
                     break;
                 default: handled = false;
@@ -837,8 +859,157 @@ export class Visual implements IVisual {
         });
     }
 
+    /** Menú contextual: la identidad de una fila solo si la palabra es esa fila; si cubre varias, sin identidad. */
+    private menuId(w: WordDatum): ISelectionId {
+        return (w.rows.length === 1 && w.ids[0]) || ({} as ISelectionId);
+    }
+
+    /** "Tabla.Columna" o "Tabla.Jerarquía.Nivel"; otra forma no da un objetivo fiable (null = respaldo por identidades). */
+    private static filterTarget(queryName: string | undefined): any {
+        const p = String(queryName || "").split(".");
+        if (p.some(x => !x)) return null;
+        if (p.length === 2) return { table: p[0], column: p[1] };
+        if (p.length === 3) return { table: p[0], hierarchy: p[1], hierarchyLevel: p[2] };
+        return null;
+    }
+
+    private static sigOf(values: any[]): string {
+        return values.map(String).sort().join("\u0001");
+    }
+
+    /** Textos distintos de los comentarios de las palabras elegidas; corta en cap+1 (para el aviso). */
+    private textValues(keys: Set<string>, cap: number): { values: powerbi.PrimitiveValue[]; over: number } {
+        const cat = this.textCat, seen = new Set<string>(), values: powerbi.PrimitiveValue[] = [];
+        if (!cat) return { values, over: 0 };
+        for (const w of this.words) {
+            if (!keys.has(w.key)) continue;
+            for (const r of w.rows) {
+                const v = cat.values[r];
+                if (v === null || v === undefined) continue;
+                const k = String(v);
+                if (seen.has(k)) continue;
+                seen.add(k); values.push(v);
+            }
+        }
+        return { values, over: values.length > cap ? values.length : 0 };
+    }
+
+    private setOwnFilter(values: powerbi.PrimitiveValue[] | null): void {
+        const filter = values && values.length && this.textTarget ? {
+            $schema: "https://powerbi.com/product/schema#basic",
+            filterType: 1,                    // FilterType.Basic
+            target: this.textTarget,
+            operator: "In",
+            values,
+        } : null;
+        this.filterApplied = !!filter;
+        this.ownFilter = { sig: filter ? Visual.sigOf(values!) : "", at: Date.now() };
+        // FilterAction es const enum: 0 = merge, 1 = remove.
+        this.host.applyJsonFilter(filter as any, "general", "filter", filter ? 0 : 1);
+    }
+
+    /** Limpia el mecanismo que esté en uso (filtro propio o selección). */
+    private clearAll(): void {
+        if (this.filterApplied || this.selKeys.size) this.setOwnFilter(null);
+        this.selKeys.clear();
+        this.hideNotice();
+        this.selectionManager.clear().then(() => this.paintSelection());
+    }
+
+    /** Modo Text: filtra el informe por el texto exacto de TODOS los comentarios que contienen la palabra. */
+    private selectText(w: WordDatum, multi: boolean): void {
+        const was = this.selKeys.has(w.key);
+        const keys = new Set<string>(multi ? this.selKeys : []);
+        if (was && (multi || this.selKeys.size === 1)) keys.delete(w.key); else keys.add(w.key);
+        if (!keys.size) { this.clearAll(); return; }
+
+        if (!this.textTarget) {
+            // Respaldo: sin objetivo tabla.columna, identidades de todas las filas, hasta MAX_SELECT_IDS.
+            const rows = new Set<number>();
+            for (const x of this.words) if (keys.has(x.key)) x.rows.forEach(r => rows.add(r));
+            if (rows.size > MAX_SELECT_IDS) { this.showNotice(rows.size, MAX_SELECT_IDS); return; }
+            this.hideNotice();
+            this.selKeys = keys;
+            const ids = Array.from(rows).map(r => this.idOfRow!(r));
+            this.selectionManager.select(ids, false).then(() => this.paintSelection());
+            return;
+        }
+        const { values, over } = this.textValues(keys, MAX_FILTER_VALUES);
+        if (over) { this.showNotice(over, MAX_FILTER_VALUES); return; }
+        this.hideNotice();
+        // Un solo mecanismo a la vez: filtro y select() juntos dejaron la selección rota en el Donut (25-11).
+        if (this.selectionManager.hasSelection()) this.selectionManager.clear();
+        this.selKeys = keys;
+        this.setOwnFilter(values);
+        this.paintSelection();
+    }
+
+    /**
+     * Sincroniza el estado con el filtro que trae Power BI (marcadores, página recargada, filtro borrado desde fuera).
+     * Lo recién aplicado manda durante un momento: el update que llega justo después puede traer aún el anterior.
+     */
+    private syncFilter(options: VisualUpdateOptions): void {
+        const jf = ((options as any).jsonFilters || []) as any[];
+        const values: any[] = (jf.find(f => Array.isArray(f?.values))?.values) || [];
+        const sig = Visual.sigOf(values);
+        if (this.ownFilter && Date.now() - this.ownFilter.at < 1500 && sig !== this.ownFilter.sig) return;
+        this.filterApplied = values.length > 0;
+        if (!values.length) { this.selKeys.clear(); return; }
+        if (!this.isTextMode) { this.selKeys.clear(); return; }
+        if (this.ownFilter && sig === this.ownFilter.sig && this.selKeys.size) return;
+        // Restaurado desde fuera (marcador): palabras que explican el filtro, de mayor a menor cobertura.
+        const set = new Set(values.map(String));
+        const cat = this.textCat;
+        const keys = new Set<string>();
+        const covered = new Set<string>();
+        if (cat) {
+            const cands = this.words.filter(w => w.rows.length && w.rows.every(r => set.has(String(cat.values[r]))))
+                .sort((a, b) => b.rows.length - a.rows.length);
+            for (const w of cands) {
+                if (covered.size >= set.size) break;
+                const nuevos = w.rows.map(r => String(cat.values[r])).filter(t => !covered.has(t));
+                if (!nuevos.length) continue;
+                keys.add(w.key); nuevos.forEach(t => covered.add(t));
+            }
+        }
+        this.selKeys = keys;
+        this.ownFilter = { sig, at: 0 };
+    }
+
+    /** Aviso en el visual cuando el clic no puede filtrar entero: dice por qué y qué hacer. */
+    private showNotice(n: number, cap: number): void {
+        this.hideNotice();
+        const pal: any = this.host.colorPalette;
+        const hc = !!pal?.isHighContrast;
+        const fmt = (x: number) => { try { return x.toLocaleString(this.host.locale || undefined); } catch { return String(x); } };
+        const el = document.createElement("div");
+        el.className = "tcwc-notice";
+        el.setAttribute("role", "status");
+        el.style.cssText = "position:absolute;left:0;right:0;bottom:0;z-index:30;padding:7px 12px;line-height:1.4;font:11.5px 'Segoe UI',sans-serif;"
+            + (hc ? `background:${pal.background?.value || "#000"};color:${pal.foreground?.value || "#FFF"};border-top:1px solid ${pal.foreground?.value || "#FFF"};`
+                  : "background:#FDF3E7;color:#7A4E12;border-top:1px solid #E8A020;");
+        const a = document.createElement("div");
+        a.textContent = this.t("UI_Oversized", "This selection covers {0} comments: more than the {1} Power BI can cross-filter at once, so nothing was filtered.")
+            .replace("{0}", fmt(n)).replace("{1}", fmt(cap));
+        const b = document.createElement("div");
+        b.textContent = this.t("UI_OversizedHow", "Narrow the comments with a slicer or filter, then click the word again.");
+        el.appendChild(a); el.appendChild(b);
+        this.root.appendChild(el);
+        this.noticeTimer = window.setTimeout(() => this.hideNotice(), 7000);
+    }
+
+    private noticeTimer = 0;
+    private hideNotice(): void {
+        if (this.noticeTimer) { window.clearTimeout(this.noticeTimer); this.noticeTimer = 0; }
+        this.root.querySelectorAll(".tcwc-notice").forEach(n => n.remove());
+    }
+
     private select(w: WordDatum, multi: boolean): void {
-        if (!this.canInteract || !w.ids.length) return;
+        if (!this.canInteract) return;
+        if (this.isTextMode) { this.selectText(w, multi); return; }
+        if (!w.ids.length) return;
+        // Modo Words: una fila por palabra, select() exacto. Si quedaba un filtro propio (cambio de campo), fuera.
+        if (this.filterApplied) { this.setOwnFilter(null); this.selKeys.clear(); }
         // Clic normal sobre la palabra que ya es toda la selección: se deselecciona (como una barra nativa).
         const sel = this.selectionManager.getSelectionIds() as ISelectionId[];
         const same = !multi && sel.length === w.ids.length && w.ids.every(id => sel.some(s => (s as any).equals?.(id)));
@@ -868,8 +1039,9 @@ export class Visual implements IVisual {
     /** Opacidad según selección propia y resaltado que llega de otros visuales. */
     private paintSelection(): void {
         const sel = this.selectionManager.getSelectionIds() as ISelectionId[];
-        const has = sel.length > 0;
-        const isSel = (w: WordDatum) => w.ids.some(id => sel.some(s => (s as any).equals?.(id)));
+        const own = this.isTextMode && this.selKeys.size > 0;
+        const has = own || sel.length > 0;
+        const isSel = (w: WordDatum) => own ? this.selKeys.has(w.key) : w.ids.some(id => sel.some(s => (s as any).equals?.(id)));
         this.svg.querySelectorAll<SVGTextElement>("text[data-word]").forEach(el => {
             const w = this.words[Number(el.getAttribute("data-word"))];
             if (!w) return;

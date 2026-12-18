@@ -1079,6 +1079,11 @@
     },
     "general": {
       "properties": {
+        "filter": {
+          "type": {
+            "filter": true
+          }
+        },
         "formatString": {
           "type": {
             "formatting": {
