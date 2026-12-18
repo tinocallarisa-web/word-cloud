@@ -75,14 +75,14 @@ async def shot(b, name, d, W, H, dpr=3, click=None):
     if click:
         await pg.evaluate("(w) => { const el = Array.from(document.querySelectorAll('text[data-word]')).find(t => t.textContent === w); el.dispatchEvent(new MouseEvent('click', { bubbles: true })); }", click)
         await pg.wait_for_timeout(300)
-        nfil = await pg.evaluate("() => window.__lastFilter ? window.__lastFilter.values.length : 0")
+        nfil = await pg.evaluate("() => window.__lastFilter ? window.__lastFilter.values : []")
     path = os.path.join(OUT, name + ".png")
     if os.path.exists(path): os.remove(path)
     await pg.screenshot(path=path)
     info = await pg.evaluate("() => { const t = Array.from(document.querySelectorAll('text[data-word]:not([data-repeat])')); return [t.length, Math.min(...t.map(x => +x.getAttribute('font-size')))]; }")
     ev = await pg.evaluate("() => __ev.join('')")
     await pg.close()
-    print(f"  {name}.png {W}x{H}  palabras {info[0]}, letra mínima {info[1]:.1f}px, eventos {ev}" + (f", filtro {nfil} comentarios" if click else "") + (f"  ERRORES {errs[:2]}" if errs else ""))
+    print(f"  {name}.png {W}x{H}  palabras {info[0]}, letra mínima {info[1]:.1f}px, eventos {ev}" + (f", filtro {len(nfil)} comentarios" if click else "") + (f"  ERRORES {errs[:2]}" if errs else ""))
     if errs or "X" in ev: sys.exit("fallo en " + name)
     return nfil
 
@@ -95,11 +95,11 @@ async def main():
         await shot(b, "ficha_central", dv(SENT), 640, 300)
         await shot(b, "ficha_sentimiento", dv(SENT), 700, 430)
         await shot(b, "ficha_icono", dv({"style": {"template": "terrace"}, "layout": {"shape": "icon", "icon": "heart", "outline": True}}, color=False), 440, 400)
-        await shot(b, "ficha_texto", dv({"style": {"template": "boardroom"}, "layout": {"shape": "text", "shapeText": "NORD"}, "words": {"maxFont": 72}}, color=False), 760, 300)
+        await shot(b, "ficha_mensaje", dv({"style": {"template": "clean"}, "layout": {"shape": "icon", "icon": "message", "outline": True}}, color=False), 440, 400)
         for st in ["report", "boardroom", "aurora"]:
-            await shot(b, "ficha_estilo_" + st, dv({"style": {"template": st}}, color=False), 400, 300)
-        n = await shot(b, "ficha_filtro", dv(SENT), 640, 400, click="delivery")
-        io.open(os.path.join(OUT, "ficha_filtro.json"), "w", encoding="utf-8").write(json.dumps({"palabra": "delivery", "comentarios": n}))
+            await shot(b, "ficha_estilo_" + st, dv({"style": {"template": st}}, color=False), 400, 440)
+        n = await shot(b, "ficha_filtro", dv({"style": {"template": "clean"}, "words": {"maxFont": 72, "minFont": 16}}, color=False), 600, 440, click="late")
+        io.open(os.path.join(OUT, "ficha_filtro.json"), "w", encoding="utf-8").write(json.dumps({"palabra": "late", "comentarios": len(n), "valores": sorted(n)}, ensure_ascii=False))
         for nm, (w, h) in {"l": (560, 330), "m": (360, 215), "s": (240, 140)}.items():
             await shot(b, "ficha_size_" + nm, dv(SENT), w, h)
         await shot(b, "ficha_libre", dv({"style": {"template": "aurora"}, "layout": {"shape": "circle"}}, color=False), 520, 400)
