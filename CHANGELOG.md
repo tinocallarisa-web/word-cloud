@@ -2,13 +2,15 @@
 
 ## 1.2.0.0 — December 2026
 
-- **Clicking a word in Text mode filters every comment that contains it.** Before, the filter stopped at the first 200 rows without saying so. The visual now filters on the comment text itself, so the rest of the page matches a count of those comments. Ctrl+click adds words; clicking the same word again clears it. If a selection covers more than 2,000 different comments, nothing is filtered and the visual says why and how to narrow it.
+- **Clicking a word in Text mode filters every comment that contains it.** Before, the filter stopped at the first 200 rows without saying so. The visual now filters on the comment text itself, so the rest of the page shows exactly those comments. Ctrl+click adds words; clicking the same word again clears it. If a selection covers more than 2,000 different comments, nothing is filtered and the visual says why and how to narrow it.
 - **Style templates of the TCViz collection:** Report theme (new default: the report's theme colours), Classic, Boardroom, Ledger, Editorial, Signal, Aurora and Terrace, the same six styles as the other TCViz visuals, plus Bold, Monochrome and Poster. *Clean* is now called *Classic*, and *Editorial* is the collection's style (white, serif). A report that never chose a template now opens with Report theme.
+- **Six new palettes** from the collection styles (Boardroom, Ledger, Editorial, Signal, Aurora, Terrace): 38 palettes, 17 colour-blind safe.
 - **Copy or paste format** (Format → Style template): copies this cloud's format to another Word Cloud, without the data or the field wells.
-- **Font sizes in points**, like the rest of Power BI: Smallest and Largest font size (8 and 48 pt by default) and Smallest fill size.
+- **Font sizes in points**, like the rest of Power BI: Smallest and Largest font size (8 and 48 pt by default) and Smallest fill size. Sizes you typed yourself in 1.1 were pixels and are now read as points, so they look about a third larger: lower them if needed.
 - **Accessibility card:** High contrast (Auto or On), Focus color, Focus width and Minimum text size, which also raises the smallest words and the fill words.
 - **Dutch and Polish stopwords**, also found by the automatic language detection.
-- The start screen shows the new icon.
+- The start screen shows the new icon and says eight languages.
+- If the Text column's name cannot be read as Table.Column, a click selects the rows of the word (up to 1,000) instead of filtering by text.
 
 ## 1.1.0.0 — October 2026
 

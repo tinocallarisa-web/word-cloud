@@ -50,14 +50,14 @@ https://www.youtube.com/watch?v=CiEDU32DSj4
 ## Description
 
 ```
-Most word clouds show you which words are big. They don't show you what people actually said, in which language, or whether they said it happily.
+Word Cloud by TCViz shows what people said, in which language, and whether they said it happily.
 
 Word Cloud by TCViz is free — every feature, no licence, no watermark. Drop in a column of words, or raw survey comments: it detects the language, removes filler words and counts the rest. Shape the cloud as a circle, an icon, your own text or your logo; colour it by value, by sentiment or with 38 palettes, 17 of them colour-blind safe.
 
 WORDS OR FREE TEXT
 
 • Words: one word or phrase per row — keywords, products, tags — sized by a measure or by how often they appear.
-• Text: comments, tickets, reviews. The visual splits them into words (accents, Cyrillic and CJK included), removes stopwords in English, Spanish, Portuguese, French, German, Italian, Dutch and Polish, and detects which of those languages your text uses.
+• Text: comments, tickets, reviews. The visual splits them into words in any language that separates words with spaces (accents and Cyrillic included), removes stopwords in English, Spanish, Portuguese, French, German, Italian, Dutch and Polish, and detects which of those languages your text uses.
 • Two-word phrases ("late delivery", "customer service"), minimum word length and an exclusion list.
 
 SENTIMENT WITHOUT DAX
@@ -81,7 +81,7 @@ LOOK
 
 WORKS LIKE A NATIVE VISUAL
 
-• Click a word to filter the page; Ctrl+click for several. In Text mode a word filters every comment that contains it.
+• Click a word to filter the page; Ctrl+click for several. In Text mode a word filters every comment that contains it (up to 2,000 different comments; past that it asks you to narrow them first).
 • Highlighting from other visuals, bookmarks, drilldown on a hierarchy, context menu
 • Tooltips and report page tooltips
 • Format on the canvas: click the words, the shape or the background to format them

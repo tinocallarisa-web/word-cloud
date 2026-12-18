@@ -920,13 +920,12 @@ export class Visual implements IVisual {
         return (w.rows.length === 1 && w.ids[0]) || ({} as ISelectionId);
     }
 
-    /** "Tabla.Columna" o "Tabla.Jerarquía.Nivel"; otra forma no da un objetivo fiable (null = respaldo por identidades). */
+    /** Solo "Tabla.Columna". Con tres partes no se distingue una jerarquía de un nombre con punto ("Encuesta.v2.Comentario"):
+     *  un objetivo mal leído filtraría en silencio otra cosa, así que va al respaldo por identidades (null). */
     private static filterTarget(queryName: string | undefined): any {
         const p = String(queryName || "").split(".");
-        if (p.some(x => !x)) return null;
-        if (p.length === 2) return { table: p[0], column: p[1] };
-        if (p.length === 3) return { table: p[0], hierarchy: p[1], hierarchyLevel: p[2] };
-        return null;
+        if (p.length !== 2 || p.some(x => !x)) return null;
+        return { table: p[0], column: p[1] };
     }
 
     private static sigOf(values: any[]): string {

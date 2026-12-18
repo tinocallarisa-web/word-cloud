@@ -1060,6 +1060,36 @@
                 "value": "custom",
                 "displayName": "Custom (Low and High colors)",
                 "displayNameKey": "Enum_pal_custom"
+              },
+              {
+                "value": "boardroom",
+                "displayName": "Boardroom",
+                "displayNameKey": "Enum_pal_boardroom"
+              },
+              {
+                "value": "ledger",
+                "displayName": "Ledger",
+                "displayNameKey": "Enum_pal_ledger"
+              },
+              {
+                "value": "editorial",
+                "displayName": "Editorial",
+                "displayNameKey": "Enum_pal_editorial"
+              },
+              {
+                "value": "signal",
+                "displayName": "Signal",
+                "displayNameKey": "Enum_pal_signal"
+              },
+              {
+                "value": "aurora",
+                "displayName": "Aurora",
+                "displayNameKey": "Enum_pal_aurora"
+              },
+              {
+                "value": "terrace",
+                "displayName": "Terrace",
+                "displayNameKey": "Enum_pal_terrace"
               }
             ]
           }

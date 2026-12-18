@@ -176,7 +176,7 @@
 
 <div class="wrap">
 
-  <div class="verpill">Visual v1.1.0.0 &nbsp;·&nbsp; docs updated 25 Oct 2026 &nbsp;·&nbsp; <a href="changelog.html">what's new</a></div>
+  <div class="verpill">Visual v1.2.0.0 &nbsp;·&nbsp; docs updated 18 Dec 2026 &nbsp;·&nbsp; <a href="changelog.html">what's new</a></div>
 
   <p class="lead"><strong>Free — every feature, no licence, no watermark.</strong> Supported Power BI features:
   <strong>conditional formatting (fx)</strong> on word colour · <strong>format on the canvas</strong> (on-object) ·
@@ -207,7 +207,7 @@
     <h3>3. Optional: a measure in Size</h3>
     <p>Without it, each word is sized by how many times it appears. With it (sales, clicks, mentions), each word is sized by that measure.</p>
     <h3>4. Pick a look</h3>
-    <p>Format → <strong>Style template</strong> gives you a finished design in one click (Clean, Bold, Editorial, Monochrome, Poster). Then choose a <strong>Shape</strong> and an <strong>Orientation</strong>. Anything you set by hand wins over the template.</p>
+    <p>Format → <strong>Style template</strong> gives you a finished design in one click (Report theme by default, Classic, Boardroom, Ledger, Editorial, Signal, Aurora, Terrace, Bold, Monochrome, Poster). Then choose a <strong>Shape</strong> and an <strong>Orientation</strong>. Anything you set by hand wins over the template.</p>
   </div>
 
   <!-- Field wells -->
@@ -228,7 +228,7 @@
   <div class="card">
     <h3>Style template</h3>
     <p><strong>Report theme</strong> (default: the colours of your report theme), <strong>Classic</strong>, the six styles of the TCViz collection — <strong>Boardroom</strong>, <strong>Ledger</strong>, <strong>Editorial</strong>, <strong>Signal</strong>, <strong>Aurora</strong>, <strong>Terrace</strong> — and <strong>Bold</strong>, <strong>Monochrome</strong>, <strong>Poster</strong> (a heart icon with an outline) and <strong>None</strong>. A template only fills in what you have not changed yourself.</p>
-    <p><strong>Copy or paste format</strong>, in the same card, copies this cloud's format to another Word Cloud: the style, colours, fonts and layout, never the data or the field wells.</p>
+    <p><strong>Copy or paste format</strong>, in the same card, copies this cloud's format to another Word Cloud: the style, colours, fonts and layout, never the data or the field wells. Turn it on while editing (outside format mode): a panel lets you copy the format as text and paste it into another Word Cloud. Not copied: Free text settings, Lower case, Neutral value, Accessibility and fx rules; theme colours are pasted as fixed colours.</p>
   </div>
   <div class="card">
     <h3>Words</h3>
@@ -238,7 +238,7 @@
       <tr><td>Smallest / Largest font size</td><td>8 / 48 pt</td><td>In points, like the rest of Power BI. The largest is also capped by the visual size so a single word never fills the canvas.</td></tr>
       <tr><td>Size scale</td><td>Square root</td><td>Linear, Square root or Logarithmic. Square root keeps small words readable when one word dominates.</td></tr>
       <tr><td>Font, Bold, Italic, Underline</td><td>Segoe UI</td><td>Any font from the Power BI font list.</td></tr>
-      <tr><td>Padding</td><td>2</td><td>Space between words, in pixels.</td></tr>
+      <tr><td>Spacing</td><td>2</td><td>Space between words, in pixels (0–20).</td></tr>
       <tr><td>Lower case</td><td>Off</td><td>Shows every word in lower case (counting in Text mode is always case-insensitive).</td></tr>
       <tr><td>Shrink to fit all words</td><td>On</td><td>If some words do not fit, the cloud is redrawn smaller until they do.</td></tr>
     </table>
@@ -266,7 +266,7 @@
       <tr><td>Stretch shape to fill</td><td>Off</td><td>Off keeps the proportions of the icon, text or image; on stretches it to the whole visual.</td></tr>
       <tr><td>Show shape · colour · opacity</td><td>On · automatic · 12%</td><td>A light silhouette behind the words so the shape is visible.</td></tr>
       <tr><td>Shape border · colour · width</td><td>Off · automatic · 2</td><td>An outline drawn just outside the shape.</td></tr>
-      <tr><td>Fill the shape · minimum fill size</td><td>On · 6</td><td>Fills the gaps with smaller repeats of your words so the shape reads clearly. Repeats are decoration: they are not counted, focused or announced twice.</td></tr>
+      <tr><td>Fill the shape · minimum fill size</td><td>On · 5 pt</td><td>Fills the gaps with smaller repeats of your words so the shape reads clearly. Repeats are decoration: they are not counted, focused or announced twice.</td></tr>
       <tr><td>Jitter %</td><td>15</td><td>How much the words wander from a perfect spiral. 0 is tidy, 100 is loose.</td></tr>
       <tr><td>Seed</td><td>7</td><td>The same seed always draws the same cloud: your report looks identical every time it opens. Change it to try another arrangement.</td></tr>
       <tr><td>Animate</td><td>On</td><td>A short fade-in when the cloud is drawn.</td></tr>
@@ -281,7 +281,7 @@
       <tr><td>Single colour</td><td>One colour for every word.</td></tr>
       <tr><td>Gradient by size</td><td>From Low colour to High colour by the Size value, or along a sequential palette.</td></tr>
       <tr><td>Gradient by Color value</td><td>The same, driven by the Color value measure.</td></tr>
-      <tr><td>Sentiment</td><td>Diverging colours centred on zero: negative Color value red, around zero grey, positive green (or the diverging palette you choose).</td></tr>
+      <tr><td>Sentiment</td><td>Diverging colours centred on the Neutral value (0 by default): below it red, around it grey, above it green (or the diverging palette you choose).</td></tr>
     </table>
     <p><strong>Neutral value</strong> (default 0): the Color value that Sentiment shows as grey — 5.5 for a 1–10 score.</p>
     <p><strong>fx</strong> on Word colour (rules, gradient or field value) overrides the colour of each word in Palette, Theme colours and Single colour modes.</p>
@@ -297,7 +297,7 @@
   <div class="card">
     <ul>
       <li><strong>Click</strong> a word to filter the rest of the page; <strong>Ctrl+click</strong> to add words; click the background to clear.</li>
-      <li>In <strong>Text</strong> mode a word stands for the rows that contain it, so clicking it filters the page to every comment that contains it. <strong>Ctrl+click</strong> adds words, and clicking the same word again clears it. Power BI can cross-filter up to 2,000 different comments at once: past that, nothing is filtered and the visual tells you to narrow the comments with a slicer first.</li>
+      <li>In <strong>Text</strong> mode a word stands for the rows that contain it, so clicking it filters the page to every comment that contains it. <strong>Ctrl+click</strong> adds words, and clicking the same word again clears it. The visual filters up to 2,000 different comments at once: past that, nothing is filtered and it tells you to narrow the comments with a slicer first.</li>
       <li>Selections from other visuals <strong>highlight</strong> the words they touch and dim the rest.</li>
       <li><strong>Bookmarks</strong> restore the selected words.</li>
       <li><strong>Drilldown</strong> works with a hierarchy in <strong>Words</strong> (for example Category → Product). Free text has no hierarchy, so there is nothing to drill into: filter it instead.</li>
@@ -313,7 +313,7 @@
       <li><strong>Screen readers:</strong> each word is announced with its value.</li>
       <li><strong>High contrast:</strong> with a Windows high-contrast theme the words, shape and selection use the system colours. Format → <strong>Accessibility</strong> → High contrast <em>On</em> applies the same contrast without the Windows theme.</li>
       <li><strong>Focus color</strong> and <strong>Focus width</strong> set the keyboard focus ring.</li>
-      <li><strong>Minimum text size</strong> (pt) raises the smallest words, including the fill words, to a readable size.</li>
+      <li><strong>Minimum text size</strong> (7 pt by default) raises the smallest words, including the fill words, to a readable size.</li>
       <li><strong>Show as a table</strong> lists the words and values.</li>
       <li>17 colour-blind safe palettes.</li>
     </ul>
@@ -323,7 +323,7 @@
   <h2 id="performance">Performance &amp; limits</h2>
   <div class="card">
     <ul>
-      <li>The layout engine checks collisions pixel by pixel on a bit-packed grid, so a cloud of 150 words usually draws in well under a second.</li>
+      <li>The layout engine checks collisions pixel by pixel on a bit-packed grid.</li>
       <li>Rows per block: 30,000. In the Power BI service further blocks are requested automatically; in Power BI Desktop only the first block arrives (a Power BI limit for custom visuals) and the warning icon tells you.</li>
       <li>Words drawn: up to Maximum words (1,000 at most). If some do not fit, the warning icon says how many.</li>
       <li>Shape image: kept in memory once per image, not reloaded on every filter.</li>

@@ -20,7 +20,8 @@ start-screen links open only on a click through host.launchUrl.
 - Text mode: a click applies a BasicFilter (general.filter) on the text column via
   host.applyJsonFilter, so every comment with the word is filtered (1.1 sent only 200
   identities). Over 2,000 values nothing is applied and a notice explains it. Restored
-  from options.jsonFilters (bookmarks). Words mode keeps selectionManager.select.
+  from options.jsonFilters (bookmarks). Without a Table.Column target it falls back to
+  selectionManager.select (max 1,000 ids). Words mode keeps selectionManager.select.
 - Style templates of the collection, Report theme default; Copy or paste format
   (style.copyFormat, persistProperties only on its click); sizes in pt; Accessibility
   card (high contrast On, focus colour/width, minimum text size); nl/pl stopwords.
@@ -38,7 +39,7 @@ WHAT TO CHECK
    the row count shows every comment containing it. Ctrl+click adds a second word.
 3. Save a bookmark, clear, apply it: same words selected.
 4. Hierarchy in Words, drill mode on, click a word: it drills.
-5. Format > Style template > Aurora: gradient background. Layout > Shape > Icon.
+5. Style template > Aurora: gradient background. Layout > Shape > Icon.
 6. Format mode: click a word, then the background: on-object panes open.
 7. No fields: start screen with steps and links.
 

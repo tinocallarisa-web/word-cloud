@@ -1,4 +1,4 @@
-# Word Cloud by TCViz — Tips & Hints (v1.1.0.0)
+# Word Cloud by TCViz — Tips & Hints (v1.2.0.0)
 
 A word cloud answers one question: **what are people talking about?** This page is the short
 version of everything worth knowing.
@@ -33,11 +33,12 @@ Full documentation, with search: https://tinocallarisa-web.github.io/word-cloud/
 
 ## Free text
 
-- **Detect languages automatically** (on) finds English, Spanish, Portuguese, French, German and
-  Italian and removes their stopwords. Ticked languages are always used.
+- **Detect languages automatically** (on) finds English, Spanish, Portuguese, French, German, Italian,
+  Dutch and Polish and removes their stopwords. Ticked languages are always used.
 - **Minimum word length** (3), **Exclude words** (comma-separated) and **Include two-word phrases**
   ("late delivery", "customer service").
-- Clicking a word in Text mode filters the **comments that contain it**.
+- Clicking a word in Text mode filters the **comments that contain it** (up to 2,000
+  different comments; past that it asks you to narrow them first).
 - Drilldown needs a hierarchy, so it works with Words, not with free text.
 
 ---
@@ -72,12 +73,14 @@ green ones with praise. If the score is being summed, the warning icon says so.
   Terrace, Bold, Monochrome, Poster. Your own settings win. **Copy or paste format** carries the look
   to another Word Cloud, without the data.
 - **Words** — maximum words (150, up to 1,000), font sizes in points, scale (linear, square root,
-  logarithmic), font, bold/italic/underline, padding, lower case, shrink to fit.
+  logarithmic), font, bold/italic/underline, spacing, lower case, shrink to fit.
 - **Orientation** — horizontal, vertical, mixed with a share of vertical words, or custom angles.
 - **Layout** — shape and its options, jitter %, **seed** (the same seed always draws the same
   cloud), animation.
 - **Colors** — palette (38, 17 colour-blind safe), theme colours, single colour with **fx**,
   gradient by size or by Color value, sentiment, neutral value, background.
+- **Accessibility** — high contrast (Automatic or On), focus colour and width, minimum text size
+  (7 pt), which also raises the smallest words and the fill words.
 
 ---
 
